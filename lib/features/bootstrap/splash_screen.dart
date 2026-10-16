@@ -94,7 +94,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               Text(
                 _showSlowMessage
                     ? context.l10n.takingTooLong
-                    : 'Connecting to your store…',
+                    : context.l10n.connectingToYourStore,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               if (_showSlowMessage) ...[
@@ -145,7 +145,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             final version = data.statusData?['version'] ?? 'unknown';
             return ErrorView(
               message:
-                  'Bridge $version is below minimum ${AppEnv.minSupportedBridgeVersion}. '
+                  '${context.l10n.bridgeMinVersionError(version.toString(), AppEnv.minSupportedBridgeVersion)} '
                   '${context.l10n.updateTheStorefuseBridgePluginOnWordpress}',
               onRetry: () => ref.read(bootstrapProvider.notifier).refresh(),
             );

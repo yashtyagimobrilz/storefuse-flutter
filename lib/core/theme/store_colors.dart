@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-const defaultStoreSeedColor = Color(0xFFE85D04);
+const novacellAppBarColor = Color(0xFF5D9E51);
+const defaultStoreSeedColor = novacellAppBarColor;
 
 /// Parses `#RRGGBB` or `RRGGBB` from Bridge settings; falls back on invalid input.
 Color parseStoreSeedColor(

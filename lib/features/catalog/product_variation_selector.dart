@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n_context.dart';
 import '../../core/models/json_helpers.dart';
 
 /// Resolves a variable product variation from selected attribute options.
@@ -88,7 +89,7 @@ class _ProductVariationSelectorState extends State<ProductVariationSelector> {
       children: [
         for (final attr in _attributes) ...[
           Text(
-            attr['name']?.toString() ?? 'Option',
+            attr['name']?.toString() ?? context.l10n.option,
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 4),

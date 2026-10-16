@@ -44,7 +44,10 @@ class AboutScreen extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.all(16),
         children: [
-          StoreFuseBrandLockup(name: 'StoreFuse mobile', markSize: 48),
+          StoreFuseBrandLockup(
+            name: ref.watch(storeNameProvider),
+            markSize: 48,
+          ),
           SizedBox(height: 16),
           for (final entry in links)
             if (Uri.tryParse(entry.value?.toString() ?? '') case final Uri url

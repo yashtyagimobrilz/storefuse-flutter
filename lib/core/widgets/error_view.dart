@@ -1,7 +1,8 @@
-import '../../l10n/l10n_context.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../api/api_exception.dart';
+import '../ui/show_store_error.dart';
 
 class ErrorView extends StatelessWidget {
   const ErrorView({
@@ -9,6 +10,7 @@ class ErrorView extends StatelessWidget {
     required this.message,
     this.onRetry,
     this.isOffline = false,
+    this.apiException,
   });
 
   factory ErrorView.fromException(
@@ -19,18 +21,24 @@ class ErrorView extends StatelessWidget {
       message: e.message,
       onRetry: onRetry,
       isOffline: e.isOffline,
+      apiException: e,
     );
   }
 
   final String message;
   final VoidCallback? onRetry;
   final bool isOffline;
+  final StoreFuseApiException? apiException;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final displayMessage = apiException != null
+        ? localizedApiErrorMessage(context, apiException!)
+        : message;
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -39,13 +47,13 @@ class ErrorView extends StatelessWidget {
               size: 48,
               color: Theme.of(context).colorScheme.error,
             ),
-            SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            Text(displayMessage, textAlign: TextAlign.center),
             if (onRetry != null) ...[
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               FilledButton(
                 onPressed: onRetry,
-                child: Text(context.l10n.tryAgain),
+                child: Text(l10n?.tryAgain ?? 'Try again'),
               ),
             ],
           ],

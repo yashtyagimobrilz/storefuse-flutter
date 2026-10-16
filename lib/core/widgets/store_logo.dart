@@ -17,13 +17,13 @@ class StoreLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (logoUrl == null || logoUrl!.isEmpty) {
-      return fallback ?? StoreFuseMark(size: height);
+      return fallback ?? NovacellLogo(height: height);
     }
     return CachedNetworkImage(
       imageUrl: logoUrl!,
       height: height,
       fit: BoxFit.contain,
-      errorWidget: (_, _, _) => fallback ?? StoreFuseMark(size: height),
+      errorWidget: (_, _, _) => fallback ?? NovacellLogo(height: height),
     );
   }
 }

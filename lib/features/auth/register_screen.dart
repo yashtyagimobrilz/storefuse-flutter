@@ -1,10 +1,14 @@
 import '../../l10n/l10n_context.dart';
+import '../../core/theme/store_colors.dart';
+import '../../core/widgets/loading_button.dart';
+import '../../core/widgets/storefuse_brand.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/widgets/error_view.dart';
+import '../bootstrap/bootstrap_provider.dart';
 import 'auth_repository.dart';
 import 'auth_session_provider.dart';
 
@@ -23,6 +27,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   var _obscure = true;
+  var _obscureConfirm = true;
   bool _loading = false;
   StoreFuseApiException? _error;
 
@@ -63,62 +68,175 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.register)),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: EdgeInsets.all(16),
-          children: [
-            if (_error != null) ErrorView.fromException(_error!),
-            TextFormField(
-              controller: _firstName,
-              decoration: InputDecoration(labelText: context.l10n.firstName),
-            ),
-            TextFormField(
-              controller: _lastName,
-              decoration: InputDecoration(labelText: context.l10n.lastName),
-            ),
-            TextFormField(
-              controller: _email,
-              decoration: InputDecoration(labelText: context.l10n.email),
-              validator: (v) {
-                final t = v?.trim() ?? '';
-                if (t.isEmpty) return context.l10n.emailRequired;
-                if (!t.contains('@')) return context.l10n.invalidEmail;
-                return null;
-              },
-            ),
-            TextFormField(
-              controller: _password,
-              decoration: InputDecoration(
-                labelText: context.l10n.password,
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscure ? Icons.visibility : Icons.visibility_off,
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(title: Text(context.l10n.createAccount)),
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            children: [
+              const SizedBox(height: 12),
+              Center(
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  onPressed: () => setState(() => _obscure = !_obscure),
+                  child: const NovacellMark(size: 48),
                 ),
               ),
-              obscureText: _obscure,
-              validator: (v) => (v == null || v.length < 6)
-                  ? context.l10n.min6Characters
-                  : null,
-            ),
-            TextFormField(
-              controller: _confirm,
-              decoration: InputDecoration(
-                labelText: context.l10n.confirmPassword,
+              const SizedBox(height: 18),
+              Text(
+                context.l10n.joinStore(ref.watch(storeNameProvider)),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: -0.5,
+                  color: const Color(0xFF0F172A),
+                ),
               ),
-              obscureText: _obscure,
-              validator: (v) =>
-                  v != _password.text ? context.l10n.passwordsMustMatch : null,
-            ),
-            SizedBox(height: 16),
-            FilledButton(
-              onPressed: _loading ? null : _submit,
-              child: Text(context.l10n.createAccount),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                context.l10n.createAnAccountToStartShoppingAndTrackYourOrders,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: const Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 24),
+              if (_error != null) ...[
+                ErrorView.fromException(_error!),
+                const SizedBox(height: 16),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _firstName,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.firstName,
+                        prefixIcon: const Icon(Icons.person_outline),
+                      ),
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _lastName,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.lastName,
+                      ),
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _email,
+                decoration: InputDecoration(
+                  labelText: context.l10n.email,
+                  hintText: 'you@example.com',
+                  prefixIcon: const Icon(Icons.email_outlined),
+                ),
+                keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr,
+                validator: (v) {
+                  final t = v?.trim() ?? '';
+                  if (t.isEmpty) return context.l10n.emailRequired;
+                  if (!t.contains('@')) return context.l10n.invalidEmail;
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _password,
+                decoration: InputDecoration(
+                  labelText: context.l10n.password,
+                  hintText: context.l10n.atLeast6Characters,
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      color: const Color(0xFF64748B),
+                    ),
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                  ),
+                ),
+                obscureText: _obscure,
+                validator: (v) => (v == null || v.length < 6)
+                    ? context.l10n.min6Characters
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _confirm,
+                decoration: InputDecoration(
+                  labelText: context.l10n.confirmPassword,
+                  hintText: context.l10n.reEnterYourPassword,
+                  prefixIcon: const Icon(Icons.lock_clock_outlined),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureConfirm
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      color: const Color(0xFF64748B),
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscureConfirm = !_obscureConfirm),
+                  ),
+                ),
+                obscureText: _obscureConfirm,
+                validator: (v) => v != _password.text
+                    ? context.l10n.passwordsMustMatch
+                    : null,
+              ),
+              const SizedBox(height: 24),
+              LoadingButton(
+                label: context.l10n.createAccount,
+                loading: _loading,
+                onPressed: _submit,
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${context.l10n.alreadyHaveAnAccount} ',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => context.pop(),
+                    child: Text(
+                      context.l10n.signIn,
+                      style: const TextStyle(
+                        color: novacellAppBarColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );

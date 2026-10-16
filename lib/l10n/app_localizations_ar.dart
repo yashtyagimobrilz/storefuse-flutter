@@ -37,11 +37,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settings => 'الإعدادات';
 
   @override
+  String get about => 'حول';
+
+  @override
   String get language => 'اللغة';
 
   @override
   String get languageDescription =>
       'اختر لغة المتجر. سيتم الاحتفاظ بسلة التسوق وتسجيل الدخول.';
+
+  @override
+  String get appLanguageDescription => 'اختر لغة التطبيق.';
+
+  @override
+  String get appInterfaceLanguage => 'لغة التطبيق';
+
+  @override
+  String get followStoreLanguage => 'اتباع لغة المتجر';
 
   @override
   String get languageChangeFailed =>
@@ -286,6 +298,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alreadyHaveAnAccount => 'لديك حساب بالفعل؟';
 
   @override
+  String get dontHaveAnAccount => 'ليس لديك حساب؟';
+
+  @override
+  String get welcomeBack => 'مرحباً بعودتك';
+
+  @override
+  String get signInToAccessYourOrdersAndAccount =>
+      'سجل الدخول للوصول إلى طلباتك وحسابك';
+
+  @override
+  String get enterYourPassword => 'أدخل كلمة المرور';
+
+  @override
+  String joinStore(String value) {
+    return 'انضم إلى $value';
+  }
+
+  @override
+  String get createAnAccountToStartShoppingAndTrackYourOrders =>
+      'أنشئ حساباً لبدء التسوق وتتبع طلباتك';
+
+  @override
+  String get reEnterYourPassword => 'أعد إدخال كلمة المرور';
+
+  @override
   String get confirmPassword => 'تأكيد كلمة المرور';
 
   @override
@@ -299,6 +336,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get resetPassword => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get checkYourEmail => 'تحقق من بريدك الإلكتروني';
+
+  @override
+  String get resetYourPassword => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String passwordResetInstructionsSent(String value) {
+    return 'لقد أرسلنا تعليمات إعادة تعيين كلمة المرور إلى $value';
+  }
+
+  @override
+  String get enterEmailForResetLink =>
+      'أدخل عنوان البريد الإلكتروني المرتبط بحسابك وسنرسل لك رابط إعادة التعيين.';
+
+  @override
+  String get didntReceiveResetEmailHint =>
+      'لم تصلك الرسالة؟ تحقق من مجلد الرسائل غير المرغوب فيها أو حاول مرة أخرى.';
+
+  @override
+  String get tryAnotherEmail => 'جرّب بريداً إلكترونياً آخر';
+
+  @override
+  String get backToSignIn => 'العودة إلى تسجيل الدخول';
+
+  @override
+  String get setNewPassword => 'تعيين كلمة مرور جديدة';
 
   @override
   String get sendResetLink => 'إرسال رابط إعادة التعيين';
@@ -348,6 +413,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get couldNotOpenDownload => 'تعذر فتح التنزيل.';
+
+  @override
+  String get noDownloadUrlAvailable => 'لا يوجد رابط تنزيل متاح.';
+
+  @override
+  String get invalidDownloadUrl => 'رابط التنزيل غير صالح.';
 
   @override
   String get signInToManageYourAccount => 'سجل الدخول لإدارة حسابك';
@@ -445,6 +516,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get packageReceived => 'تم استلام الشحنة';
 
   @override
+  String get statusPending => 'قيد الانتظار';
+
+  @override
+  String get statusProcessing => 'قيد المعالجة';
+
+  @override
+  String get statusOnHold => 'معلق';
+
+  @override
+  String get statusCompleted => 'مكتمل';
+
+  @override
+  String get statusCancelled => 'ملغى';
+
+  @override
+  String get statusRefunded => 'مسترد';
+
+  @override
+  String get statusFailed => 'فشل';
+
+  @override
+  String get statusUnknown => 'غير معروف';
+
+  @override
   String get tracking => 'التتبع';
 
   @override
@@ -490,6 +585,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get iAgreeToTheTermsAndConditions => 'أوافق على الشروط والأحكام';
 
   @override
+  String get iAgreeToThe => 'أوافق على';
+
+  @override
   String get termsAndConditions => 'الشروط والأحكام';
 
   @override
@@ -497,6 +595,36 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get completePurchaseSecurely =>
+      'أكمل عملية الشراء بأمان باستخدام خيارات الدفع المتاحة في المتجر.';
+
+  @override
+  String get earlierCheckoutNotConfirmed =>
+      'لم يكتمل تأكيد عملية دفع سابقة. استعد ذلك الطلب قبل إجراء عملية شراء أخرى.';
+
+  @override
+  String get noCheckoutUrlReturned => 'لم يتم إرجاع رابط الدفع.';
+
+  @override
+  String get checkoutCouldNotLoad =>
+      'تعذر تحميل صفحة الدفع. ارجع إلى الدفع للمحاولة مرة أخرى.';
+
+  @override
+  String get paymentLinkNeedsAdapter =>
+      'يتطلب رابط الدفع هذا محول دفع مدعوماً.';
+
+  @override
+  String get paymentDestinationDisabled =>
+      'لم يقم المتجر بتفعيل وجهة الدفع هذه.';
+
+  @override
+  String get unableToOpenCheckout =>
+      'تعذر فتح صفحة الدفع. يرجى العودة والمحاولة مرة أخرى.';
+
+  @override
+  String get unapprovedCheckoutDestination => 'وجهة دفع غير معتمدة.';
 
   @override
   String get completeThisPaymentOnTheStoreWebsiteCheckout =>
@@ -566,6 +694,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get option => 'خيار';
 
   @override
+  String skuValue(String value) {
+    return 'رمز المنتج: $value';
+  }
+
+  @override
   String get shareProduct => 'مشاركة المنتج';
 
   @override
@@ -600,6 +733,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notifyMeWhenBackInStock => 'أعلمني عند توفر المنتج';
+
+  @override
+  String get backInStockSignupHint =>
+      'يتم حفظ التسجيلات في المتجر. يتطلب إرسال البريد الإلكتروني تكاملاً لإشعارات توفر المنتج.';
 
   @override
   String get iAgreeToReceiveBackInStockEmails =>
@@ -724,9 +861,62 @@ class AppLocalizationsAr extends AppLocalizations {
   String get requestReceived => 'تم استلام الطلب.';
 
   @override
+  String get privacyDeletionConfirmMessage =>
+      'سيقوم مسؤول المتجر بإزالة حساب العميل الخاص بك ومعالجة طلب بياناتك الشخصية. قد يتم الاحتفاظ بسجلات الطلبات المطلوبة بموجب سياسة الخصوصية.';
+
+  @override
+  String get sendingRequest => 'جارٍ إرسال الطلب…';
+
+  @override
+  String unableToLoadRequestStatus(String value) {
+    return 'تعذر تحميل حالة الطلب. $value';
+  }
+
+  @override
+  String deletionRequestStatus(String value) {
+    return 'طلب الحذف: $value';
+  }
+
+  @override
   String
   get youCanRequestDeletionFromHereTheStoreProcessesRequestsThroughItsPrivacyToolsDeletingTheAppAloneDoesNotDeleteYourAccount =>
       'يمكنك طلب حذف حسابك هنا. يعالج المتجر الطلبات عبر أدوات الخصوصية الخاصة به. حذف التطبيق وحده لا يحذف حسابك.';
+
+  @override
+  String get connectingToYourStore => 'جارٍ الاتصال بالمتجر…';
+
+  @override
+  String bridgeMinVersionError(String version, String minVersion) {
+    return 'إصدار Bridge $version أقل من الحد الأدنى $minVersion.';
+  }
+
+  @override
+  String get storeIsUnavailableRightNow => 'المتجر غير متاح حالياً.';
+
+  @override
+  String get couldNotConnectToStore => 'تعذر الاتصال بالمتجر.';
+
+  @override
+  String get emptyResponse => 'استجابة فارغة.';
+
+  @override
+  String get unexpectedResponseShape => 'تنسيق الاستجابة غير متوقع.';
+
+  @override
+  String get storeLanguageChangedRetry =>
+      'تغيرت لغة المتجر. يرجى إعادة المحاولة.';
+
+  @override
+  String get couldNotRestoreStoreSession => 'تعذر استعادة جلسة المتجر.';
+
+  @override
+  String get unresolvedCheckoutError =>
+      'هناك عملية دفع سابقة غير مكتملة. استعد تفاصيلها وحاول مجدداً أو تحقق من طلباتك قبل بدء عملية شراء أخرى.';
+
+  @override
+  String requestFailed(String value) {
+    return 'فشل الطلب ($value).';
+  }
 
   @override
   String get sessionEnded => 'انتهت الجلسة';

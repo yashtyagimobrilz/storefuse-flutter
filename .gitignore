@@ -48,3 +48,6 @@ app.*.map.json
 dart_defines.local.json
 scripts/*.local.ps1
 .vscode/launch.local.json
+
+# FVM Version Cache
+.fvm/

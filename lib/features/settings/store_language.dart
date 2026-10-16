@@ -13,7 +13,21 @@ class StoreLanguage {
   final String name;
   final bool rtl;
   String get base => locale.replaceAll('_', '-').split('-').first.toLowerCase();
-  Locale get interfaceLocale => Locale(base == 'ar' ? 'ar' : 'en');
+
+  static const supportedInterfaceCodes = {'en', 'it', 'de', 'ar'};
+
+  static const List<StoreLanguage> appInterfaceLanguages = [
+    StoreLanguage(code: 'en', locale: 'en', name: 'English', rtl: false),
+    StoreLanguage(code: 'it', locale: 'it', name: 'Italiano', rtl: false),
+    StoreLanguage(code: 'de', locale: 'de', name: 'Deutsch', rtl: false),
+  ];
+
+  static Locale localeForCode(String? code) {
+    final normalized = (code ?? '').replaceAll('_', '-').split('-').first.toLowerCase();
+    return Locale(supportedInterfaceCodes.contains(normalized) ? normalized : 'en');
+  }
+
+  Locale get interfaceLocale => localeForCode(base);
 }
 
 class StoreLanguages {

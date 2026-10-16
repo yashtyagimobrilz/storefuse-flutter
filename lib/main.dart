@@ -12,5 +12,6 @@ void main() {
   if (kDebugMode) {
     debugPrint('StoreFuse API: ${env.apiBaseUrl} (flavor: ${env.flavor})');
   }
+  debugPrint('StoreFuse API: ${env.apiBaseUrl} (flavor: ${env.flavor})');
   runApp(const ProviderScope(child: StoreFuseApp()));
 }

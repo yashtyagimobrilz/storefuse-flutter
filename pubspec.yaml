@@ -38,13 +38,16 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
+    - assets/branding/novacell_logo.webp
+    - assets/branding/novacell_logo_light.webp
+    - assets/branding/novacell_mark.webp
     - assets/branding/storefuse-mark.svg
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/branding/storefuse-app-icon.png
+  image_path: assets/branding/novacell_mark.webp
   adaptive_icon_background: '#0F172A'
-  adaptive_icon_foreground: assets/branding/storefuse-adaptive-foreground.png
+  adaptive_icon_foreground: assets/branding/novacell_mark.webp
   remove_alpha_ios: true
   background_color_ios: '#0F172A'

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'settings_provider.dart';
+import 'store_language.dart';
 import '../bootstrap/app_ui_config.dart';
 import '../bootstrap/bootstrap_provider.dart';
 import '../../l10n/app_localizations.dart';
@@ -52,6 +53,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final themeIsManagedByStore =
         configuredThemeMode == 'light' || configuredThemeMode == 'dark';
     final env = ref.watch(appEnvProvider);
+    final backendBases = language.available.items.map((e) => e.base).toSet();
+    final backendCoversAllAppLocales =
+        backendBases.containsAll(const {'en', 'it', 'de'});
 
     return PopScope(
       canPop: !_changingLanguage,
@@ -59,11 +63,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: l10n.settings,
         body: ListView(
           children: [
-            if (language.available.enabled)
+            if (language.available.enabled) ...[
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: DropdownButtonFormField<String>(
-                  key: ValueKey(language.code),
+                  key: ValueKey('store_lang_${language.code}'),
                   initialValue: language.code,
                   isExpanded: true,
                   decoration: InputDecoration(
@@ -89,6 +93,59 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                   ],
                   onChanged: _changingLanguage ? null : _changeLanguage,
+                ),
+              ),
+              if (!backendCoversAllAppLocales)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: DropdownButtonFormField<String?>(
+                    key: ValueKey('app_lang_${language.appLocaleCode}'),
+                    initialValue: language.appLocaleCode,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.appInterfaceLanguage,
+                      helperText: l10n.appLanguageDescription,
+                      helperMaxLines: 3,
+                    ),
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(l10n.followStoreLanguage),
+                      ),
+                      for (final item in StoreLanguage.appInterfaceLanguages)
+                        DropdownMenuItem<String?>(
+                          value: item.code,
+                          child: Text(item.name),
+                        ),
+                    ],
+                    onChanged: (code) =>
+                        ref.read(languageProvider.notifier).selectAppLocale(code),
+                  ),
+                ),
+            ] else
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: DropdownButtonFormField<String>(
+                  key: ValueKey('app_lang_${language.effectiveAppLocaleCode}'),
+                  initialValue: language.effectiveAppLocaleCode,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: l10n.language,
+                    helperText: l10n.appLanguageDescription,
+                    helperMaxLines: 3,
+                  ),
+                  items: [
+                    for (final item in StoreLanguage.appInterfaceLanguages)
+                      DropdownMenuItem(
+                        value: item.code,
+                        child: Text(item.name),
+                      ),
+                  ],
+                  onChanged: (code) {
+                    if (code != null) {
+                      ref.read(languageProvider.notifier).selectAppLocale(code);
+                    }
+                  },
                 ),
               ),
             ListTile(

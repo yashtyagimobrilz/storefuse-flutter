@@ -75,8 +75,8 @@ class _HomepageBody extends ConsumerWidget {
     final hero = merch.hero;
     final featured = asJsonList(homepage['featured_categories']);
     final promo = merch.promo;
-    final bestHeading = merch.bestSellersHeading;
-    final newHeading = merch.newArrivalsHeading;
+    final bestHeading = merch.bestSellersHeading ?? context.l10n.bestSellers;
+    final newHeading = merch.newArrivalsHeading ?? context.l10n.newArrivals;
     final ui = ref.watch(appUiConfigProvider);
     final layoutMeta = asJsonMap(homepage['layout']);
     var sectionOrder = ui.homeSectionOrder;
@@ -191,37 +191,86 @@ class _HomepageBody extends ConsumerWidget {
           ),
       ],
       'hero': [
-        Padding(
-          padding: EdgeInsets.all(16),
+        Container(
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x08000000),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (hero['badge_text']?.toString().isNotEmpty == true)
-                Chip(label: Text(hero['badge_text'].toString())),
-              if (hero['headline'] != null)
-                Text(
-                  hero['headline'].toString(),
-                  style: Theme.of(context).textTheme.headlineSmall,
-                )
-              else
-                Text(
-                  context.l10n.welcomeToStore(name),
-                  style: Theme.of(context).textTheme.headlineSmall,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF5D9E51).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      hero['badge_text'].toString(),
+                      style: const TextStyle(
+                        color: Color(0xFF5D9E51),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
                 ),
+              Text(
+                hero['headline']?.toString() ??
+                    context.l10n.welcomeToStore(name),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
+              ),
               if (hero['headline_highlight']?.toString().isNotEmpty == true)
-                Text(
-                  hero['headline_highlight'].toString(),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    hero['headline_highlight'].toString(),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: const Color(0xFF5D9E51),
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               if (hero['subheadline']?.toString().isNotEmpty == true)
                 Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text(hero['subheadline'].toString()),
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    hero['subheadline'].toString(),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
                 ),
-              if (tagline != null) ...[SizedBox(height: 8), Text(tagline)],
-              SizedBox(height: 16),
+              if (tagline != null && tagline.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    tagline,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 18),
               Wrap(
                 spacing: 12,
                 runSpacing: 12,

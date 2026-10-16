@@ -14,6 +14,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Example Store'), findsOneWidget);
-    expect(find.bySemanticsLabel('StoreFuse'), findsOneWidget);
+    expect(find.bySemanticsLabel('Novacell'), findsOneWidget);
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../models/json_helpers.dart';
 import 'empty_state_view.dart';
 import 'error_view.dart';
@@ -11,7 +12,7 @@ class PaginatedGridView extends StatefulWidget {
     required this.loadPage,
     required this.itemBuilder,
     required this.gridDelegate,
-    this.emptyTitle = 'Nothing here yet',
+    this.emptyTitle,
     this.padding,
     this.refreshKey,
   });
@@ -19,7 +20,7 @@ class PaginatedGridView extends StatefulWidget {
   final PaginatedPageLoader loadPage;
   final Widget Function(BuildContext context, JsonMap item) itemBuilder;
   final SliverGridDelegate gridDelegate;
-  final String emptyTitle;
+  final String? emptyTitle;
   final EdgeInsetsGeometry? padding;
   final Object? refreshKey;
 
@@ -121,7 +122,10 @@ class _PaginatedGridViewState extends State<PaginatedGridView> {
       return ErrorView(message: _error.toString(), onRetry: _loadFirstPage);
     }
     if (_items.isEmpty) {
-      return EmptyStateView(title: widget.emptyTitle);
+      final l10n = AppLocalizations.of(context);
+      return EmptyStateView(
+        title: widget.emptyTitle ?? l10n?.nothingHereYet ?? 'Nothing here yet',
+      );
     }
     final count = _items.length + (_loadingMore ? 1 : 0);
     return RefreshIndicator(

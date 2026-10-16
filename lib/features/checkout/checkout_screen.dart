@@ -89,7 +89,7 @@ class _RedirectCheckout extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Complete your purchase securely with the store’s available payment options.',
+              context.l10n.completePurchaseSecurely,
             ),
             SizedBox(height: 16),
             FilledButton(
@@ -107,6 +107,7 @@ class _RedirectCheckout extends ConsumerWidget {
                   if (url == null || url.isEmpty) {
                     throw StoreFuseApiException(
                       message: 'No checkout URL returned.',
+                      code: 'no_checkout_url',
                     );
                   }
                   if (!context.mounted) return;
@@ -542,7 +543,7 @@ class _HeadlessCheckoutFormState extends ConsumerState<_HeadlessCheckoutForm> {
                   child: Column(
                     children: [
                       Text(
-                        'An earlier checkout did not finish confirming. Recover that order before making another purchase.',
+                        context.l10n.earlierCheckoutNotConfirmed,
                       ),
                       FilledButton(
                         onPressed: _recover,
@@ -612,7 +613,16 @@ class _HeadlessCheckoutFormState extends ConsumerState<_HeadlessCheckoutForm> {
               ])
                 if (totals[key] != null)
                   ListTile(
-                    title: Text(key.replaceAll('_', ' ')),
+                    title: Text(
+                      switch (key) {
+                        'subtotal' => context.l10n.subtotal,
+                        'shipping' => context.l10n.shipping,
+                        'discount' => context.l10n.discount,
+                        'tax' => context.l10n.tax,
+                        'total' => context.l10n.total,
+                        _ => key.replaceAll('_', ' '),
+                      },
+                    ),
                     trailing: PriceText(price: asJsonMap(totals[key])),
                   ),
             ],
@@ -658,7 +668,7 @@ class _HeadlessCheckoutFormState extends ConsumerState<_HeadlessCheckoutForm> {
                     : Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text('I agree to the '),
+                          Text('${context.l10n.iAgreeToThe} '),
                           InkWell(
                             onTap: () => launchUrl(
                               Uri.parse(_termsUrl!),

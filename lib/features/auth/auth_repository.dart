@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,11 +29,14 @@ class AuthRepository {
   }) async {
     final client = await _client();
     await client.bootstrapNonces();
-    await client.authLogin({
+    final response = await client.authLogin({
       'email': email,
       'password': password,
       'remember': remember,
     });
+    log(
+      "The is the respons of the login api call: ${response.data.toString()}",
+    );
     await client.authMe();
     ref.invalidate(authSessionProvider);
     await ref.read(cartProvider.notifier).refresh();
@@ -47,12 +52,13 @@ class AuthRepository {
   }) async {
     final client = await _client();
     await client.bootstrapNonces();
-    await client.authRegister({
+    final response = await client.authRegister({
       'email': email,
       'password': password,
       'first_name': ?firstName,
       'last_name': ?lastName,
     });
+    log(response.toString());
     await client.authMe();
     ref.invalidate(authSessionProvider);
     await ref.read(cartProvider.notifier).refresh();
@@ -71,9 +77,7 @@ class AuthRepository {
     final features = asJsonMap(
       ref.read(bootstrapProvider).valueOrNull?.statusData?['features'],
     );
-    if (!enabled &&
-        !kDebugMode &&
-        features?['push_notifications'] != true) {
+    if (!enabled && !kDebugMode && features?['push_notifications'] != true) {
       return;
     }
 

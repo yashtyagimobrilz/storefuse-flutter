@@ -112,11 +112,11 @@ class CheckoutScreenUiConfig {
 
 class SearchScreenUiConfig {
   const SearchScreenUiConfig({
-    this.placeholder = 'Search products...',
+    this.placeholder,
     this.trendingTerms = const [],
   });
 
-  final String placeholder;
+  final String? placeholder;
   final List<String> trendingTerms;
   static const defaults = SearchScreenUiConfig();
 }
@@ -145,7 +145,7 @@ class AppUiConfig {
     this.searchScreen = SearchScreenUiConfig.defaults,
     this.theme = ThemeUiConfig.defaults,
     this.navTabs = const ['home', 'shop', 'search', 'cart', 'account'],
-    this.shopTitle = 'Products',
+    this.shopTitle,
     this.searchLayout,
     this.homeSectionOrder = _defaultHomeOrder,
     this.homeHiddenSections = const {},
@@ -169,7 +169,7 @@ class AppUiConfig {
   final SearchScreenUiConfig searchScreen;
   final ThemeUiConfig theme;
   final List<String> navTabs;
-  final String shopTitle;
+  final String? shopTitle;
   final CatalogLayout? searchLayout;
   final List<String> homeSectionOrder;
   final Set<String> homeHiddenSections;
@@ -249,8 +249,7 @@ class AppUiConfig {
         showGuestPrompt: checkout['show_guest_prompt'] != false,
       ),
       searchScreen: SearchScreenUiConfig(
-        placeholder: search['placeholder']?.toString() ??
-            SearchScreenUiConfig.defaults.placeholder,
+        placeholder: search['placeholder']?.toString(),
         trendingTerms: (search['trending_terms'] as List?)
                 ?.map((e) => e.toString())
                 .where((e) => e.isNotEmpty)
@@ -267,7 +266,7 @@ class AppUiConfig {
               .where((e) => e.isNotEmpty)
               .toList() ??
           const ['home', 'shop', 'search', 'cart', 'account'],
-      shopTitle: shop['title']?.toString() ?? 'Products',
+      shopTitle: shop['title']?.toString(),
       searchLayout: searchOverride,
       homeSectionOrder: order.isEmpty ? _defaultHomeOrder : order,
       homeHiddenSections: hidden,

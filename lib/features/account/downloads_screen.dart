@@ -33,13 +33,13 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     final url = d['download_url']?.toString() ?? d['url']?.toString() ?? '';
     if (url.isEmpty) {
       if (!context.mounted) return;
-      SnackBarHelper.showMessage(context, 'No download URL available.');
+      SnackBarHelper.showMessage(context, context.l10n.noDownloadUrlAvailable);
       return;
     }
     final uri = Uri.tryParse(url);
     if (uri == null) {
       if (!context.mounted) return;
-      SnackBarHelper.showMessage(context, 'Invalid download URL.');
+      SnackBarHelper.showMessage(context, context.l10n.invalidDownloadUrl);
       return;
     }
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {

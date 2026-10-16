@@ -215,7 +215,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             if (pdpUi.showSku && sku != null && sku.isNotEmpty) ...[
               SizedBox(height: 4),
               Text(
-                'SKU: $sku',
+                context.l10n.skuValue(sku),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.outline,
                 ),
@@ -615,8 +615,7 @@ class _BackInStockNotifyState extends ConsumerState<_BackInStockNotify> {
               style: Theme.of(context).textTheme.titleSmall,
             ),
             Text(
-              'Signups are saved on your store. Email delivery requires a '
-              'back-in-stock integration (see Bridge extensions docs).',
+              context.l10n.backInStockSignupHint,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             SizedBox(height: 8),

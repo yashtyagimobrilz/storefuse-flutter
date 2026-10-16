@@ -52,8 +52,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: TextField(
               controller: _controller,
               decoration: InputDecoration(
-                hintText: ui.searchScreen.placeholder.isNotEmpty
-                    ? ui.searchScreen.placeholder
+                hintText: (ui.searchScreen.placeholder?.isNotEmpty == true)
+                    ? ui.searchScreen.placeholder!
                     : context.l10n.searchProductsMin2Chars,
                 prefixIcon: Icon(Icons.search),
                 border: OutlineInputBorder(),

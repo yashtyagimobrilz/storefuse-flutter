@@ -18,11 +18,20 @@ class LoadingButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final child = loading
         ? const SizedBox(
-            height: 22,
-            width: 22,
-            child: CircularProgressIndicator(strokeWidth: 2),
+            height: 20,
+            width: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.2,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+            ),
           )
-        : Text(label);
+        : Text(
+            label,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          );
     if (!expand) {
       return FilledButton(onPressed: loading ? null : onPressed, child: child);
     }

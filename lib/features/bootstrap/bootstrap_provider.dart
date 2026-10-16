@@ -93,7 +93,10 @@ class BootstrapNotifier extends AsyncNotifier<BootstrapState> {
       await ref.read(languageProvider.notifier).configure(statusData, client);
 
       if (statusData['status'] != 'ok') {
-        throw StoreFuseApiException(message: 'Store is unavailable right now.');
+        throw StoreFuseApiException(
+          message: 'Store is unavailable right now.',
+          code: 'store_unavailable',
+        );
       }
 
       await client.bootstrapNonces();
@@ -127,6 +130,7 @@ class BootstrapNotifier extends AsyncNotifier<BootstrapState> {
         loading: false,
         error: StoreFuseApiException(
           message: 'Could not connect to the store.$hint',
+          code: env.isProd ? 'connect_failed' : null,
         ),
       );
     }
@@ -161,7 +165,7 @@ final storeNameProvider = Provider<String>((ref) {
   final bootstrap = ref.watch(bootstrapProvider).valueOrNull;
   final settings = bootstrap?.settingsData;
   final site = asJsonMap(settings?['site']);
-  return site?['name'] as String? ?? 'StoreFuse';
+  return site?['name'] as String? ?? 'Novacell';
 });
 
 final minBridgeProvider = Provider<String>(

@@ -217,15 +217,24 @@ class StoreFuseApiClient {
       final trimmed = body.trim();
       final start = trimmed.indexOf('{');
       if (start < 0) {
-        throw StoreFuseApiException(message: 'Unexpected response shape.');
+        throw StoreFuseApiException(
+          message: 'Unexpected response shape.',
+          code: 'unexpected_response',
+        );
       }
       final decoded = jsonDecode(trimmed.substring(start));
       if (decoded is! Map) {
-        throw StoreFuseApiException(message: 'Unexpected response shape.');
+        throw StoreFuseApiException(
+          message: 'Unexpected response shape.',
+          code: 'unexpected_response',
+        );
       }
       return Map<String, dynamic>.from(decoded);
     }
-    throw StoreFuseApiException(message: 'Unexpected response shape.');
+    throw StoreFuseApiException(
+      message: 'Unexpected response shape.',
+      code: 'unexpected_response',
+    );
   }
 
   bool _isNoStorePath(String path) {
@@ -266,7 +275,10 @@ class StoreFuseApiClient {
       final response = await _dio.get<dynamic>(path, queryParameters: params);
       final raw = response.data;
       if (raw == null) {
-        throw StoreFuseApiException(message: 'Empty response.');
+        throw StoreFuseApiException(
+          message: 'Empty response.',
+          code: 'empty_response',
+        );
       }
       final body = _asJsonMap(raw);
       if (localized && generation != _languageGeneration) {
@@ -388,7 +400,10 @@ class StoreFuseApiClient {
       );
       final raw = response.data;
       if (raw == null) {
-        throw StoreFuseApiException(message: 'Empty response.');
+        throw StoreFuseApiException(
+          message: 'Empty response.',
+          code: 'empty_response',
+        );
       }
       final body = raw is Map<String, dynamic> ? raw : _asJsonMap(raw);
       if (body.containsKey('error')) {
@@ -612,6 +627,7 @@ class StoreFuseApiClient {
       if (e is StoreFuseApiException) rethrow;
       throw StoreFuseApiException(
         message: 'Could not restore your store session.',
+        code: 'session_restore_failed',
       );
     }
   }
@@ -627,6 +643,7 @@ class StoreFuseApiClient {
       if (body['success'] != true || body['data'] is! Map) {
         throw StoreFuseApiException(
           message: 'Could not restore your store session.',
+          code: 'session_restore_failed',
         );
       }
       nonces.updateFromJson(Map<String, dynamic>.from(body['data'] as Map));
@@ -637,6 +654,7 @@ class StoreFuseApiClient {
     } catch (_) {
       throw StoreFuseApiException(
         message: 'Could not restore your store session.',
+        code: 'session_restore_failed',
       );
     }
   }
@@ -926,6 +944,7 @@ class StoreFuseApiClient {
       throw StoreFuseApiException(
         message:
             'An earlier checkout is unresolved. Restore its details and retry, or check your orders before starting another purchase.',
+        code: 'unresolved_checkout',
       );
     }
     final key =

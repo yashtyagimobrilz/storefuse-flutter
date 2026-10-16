@@ -9,8 +9,12 @@
   "checkout": "Checkout",
   "retry": "Retry",
   "settings": "Settings",
+  "about": "About",
   "language": "Language",
   "languageDescription": "Choose your store language. Your cart and sign-in are kept.",
+  "appLanguageDescription": "Choose your app language.",
+  "appInterfaceLanguage": "App language",
+  "followStoreLanguage": "Follow store language",
   "languageChangeFailed": "Could not change the language. Check your connection and try again.",
   "appVersion": "App version",
   "connectedStore": "Connected store",
@@ -91,11 +95,40 @@
   "createAccount": "Create account",
   "register": "Register",
   "alreadyHaveAnAccount": "Already have an account?",
+  "dontHaveAnAccount": "Don't have an account?",
+  "welcomeBack": "Welcome back",
+  "signInToAccessYourOrdersAndAccount": "Sign in to access your orders and account",
+  "enterYourPassword": "Enter your password",
+  "joinStore": "Join {value}",
+  "@joinStore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "createAnAccountToStartShoppingAndTrackYourOrders": "Create an account to start shopping and track your orders",
+  "reEnterYourPassword": "Re-enter your password",
   "confirmPassword": "Confirm password",
   "showPasswords": "Show passwords",
   "forgotPassword": "Forgot password",
   "forgotPassword2": "Forgot password?",
   "resetPassword": "Reset password",
+  "checkYourEmail": "Check your email",
+  "resetYourPassword": "Reset your password",
+  "passwordResetInstructionsSent": "We have sent password reset instructions to {value}",
+  "@passwordResetInstructionsSent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "enterEmailForResetLink": "Enter the email address associated with your account and we will send you a reset link.",
+  "didntReceiveResetEmailHint": "Didn't receive the email? Check your spam folder or try again.",
+  "tryAnotherEmail": "Try another email",
+  "backToSignIn": "Back to sign in",
+  "setNewPassword": "Set new password",
   "sendResetLink": "Send reset link",
   "ifAnAccountExistsCheckYourEmailForResetInstructions": "If an account exists, check your email for reset instructions.",
   "currentPassword": "Current password",
@@ -112,6 +145,8 @@
   "download": "Download",
   "noDownloadsAvailable": "No downloads available",
   "couldNotOpenDownload": "Could not open download.",
+  "noDownloadUrlAvailable": "No download URL available.",
+  "invalidDownloadUrl": "Invalid download URL.",
   "signInToManageYourAccount": "Sign in to manage your account",
   "signInToViewOrders": "Sign in to view orders",
   "signInForFasterCheckoutSavedAddressesAndOrderTracking": "Sign in for faster checkout, saved addresses, and order tracking.",
@@ -142,6 +177,14 @@
   "onTheWay": "On the way",
   "delivered": "Delivered",
   "packageReceived": "Package received",
+  "statusPending": "pending",
+  "statusProcessing": "processing",
+  "statusOnHold": "on hold",
+  "statusCompleted": "completed",
+  "statusCancelled": "cancelled",
+  "statusRefunded": "refunded",
+  "statusFailed": "failed",
+  "statusUnknown": "unknown",
   "tracking": "Tracking",
   "trackPackage": "Track Package",
   "trackingInformationIsNotAvailableYet": "Tracking information is not available yet.",
@@ -156,9 +199,18 @@
   "reviewDeliveryOptionsAndTheUpdatedTotalBeforePlacingYourOrder": "Review delivery options and the updated total before placing your order.",
   "selectAPaymentMethodAndAcceptTheStoreTerms": "Select a payment method and accept the store terms.",
   "iAgreeToTheTermsAndConditions": "I agree to the terms and conditions",
+  "iAgreeToThe": "I agree to the",
   "termsAndConditions": "Terms and conditions",
   "termsAndConditions2": "terms and conditions",
   "privacyPolicy": "Privacy policy",
+  "completePurchaseSecurely": "Complete your purchase securely with the store's available payment options.",
+  "earlierCheckoutNotConfirmed": "An earlier checkout did not finish confirming. Recover that order before making another purchase.",
+  "noCheckoutUrlReturned": "No checkout URL returned.",
+  "checkoutCouldNotLoad": "Checkout could not load. Return to checkout to retry.",
+  "paymentLinkNeedsAdapter": "This payment link needs a supported payment adapter.",
+  "paymentDestinationDisabled": "The store has not enabled this payment destination.",
+  "unableToOpenCheckout": "Unable to open checkout. Please return and try again.",
+  "unapprovedCheckoutDestination": "Unapproved checkout destination.",
   "completeThisPaymentOnTheStoreWebsiteCheckout": "Complete this payment on the store website checkout.",
   "awaitingPaymentConfirmation": "Awaiting payment confirmation",
   "paymentWasNotCompleted": "Payment was not completed",
@@ -179,6 +231,14 @@
   "sale": "Sale",
   "selectAllOptions": "Select all options",
   "option": "Option",
+  "skuValue": "SKU: {value}",
+  "@skuValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "shareProduct": "Share product",
   "relatedProducts": "Related products",
   "reviews": "Reviews",
@@ -191,6 +251,7 @@
   "verified": "Verified",
   "notifyMe": "Notify me",
   "notifyMeWhenBackInStock": "Notify me when back in stock",
+  "backInStockSignupHint": "Signups are saved on your store. Email delivery requires a back-in-stock integration (see Bridge extensions docs).",
   "iAgreeToReceiveBackInStockEmails": "I agree to receive back-in-stock emails",
   "signupRecorded": "Signup recorded.",
   "bestSellers": "Best Sellers",
@@ -231,7 +292,52 @@
   "requestAccountDeletion2": "Request account deletion?",
   "requestDeletion": "Request deletion",
   "requestReceived": "Request received.",
+  "privacyDeletionConfirmMessage": "The store administrator will remove your customer account and process your personal data request. Required order records may be retained under the store privacy policy.",
+  "sendingRequest": "Sending request…",
+  "unableToLoadRequestStatus": "Unable to load request status. {value}",
+  "@unableToLoadRequestStatus": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "deletionRequestStatus": "Deletion request: {value}",
+  "@deletionRequestStatus": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "youCanRequestDeletionFromHereTheStoreProcessesRequestsThroughItsPrivacyToolsDeletingTheAppAloneDoesNotDeleteYourAccount": "You can request deletion from here. The store processes requests through its privacy tools. Deleting the app alone does not delete your account.",
+  "connectingToYourStore": "Connecting to your store…",
+  "bridgeMinVersionError": "Bridge {version} is below minimum {minVersion}.",
+  "@bridgeMinVersionError": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "minVersion": {
+        "type": "String"
+      }
+    }
+  },
+  "storeIsUnavailableRightNow": "Store is unavailable right now.",
+  "couldNotConnectToStore": "Could not connect to the store.",
+  "emptyResponse": "Empty response.",
+  "unexpectedResponseShape": "Unexpected response shape.",
+  "storeLanguageChangedRetry": "The store language changed. Please retry.",
+  "couldNotRestoreStoreSession": "Could not restore your store session.",
+  "unresolvedCheckoutError": "An earlier checkout is unresolved. Restore its details and retry, or check your orders before starting another purchase.",
+  "requestFailed": "Request failed ({value}).",
+  "@requestFailed": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "sessionEnded": "Session ended",
   "sessionExpiredPleaseSignInAgain": "Session expired. Please sign in again.",
   "cartSessionExpiredPullToRefresh": "Cart session expired. Pull to refresh.",

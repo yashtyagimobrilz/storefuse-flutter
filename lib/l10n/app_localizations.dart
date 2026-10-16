@@ -6,7 +6,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
+import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_it.dart';
 
 // ignore_for_file: type=lint
 
@@ -95,7 +97,9 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
+    Locale('de'),
     Locale('en'),
+    Locale('it'),
   ];
 
   /// No description provided for @home.
@@ -152,6 +156,12 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @about.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get about;
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:
@@ -163,6 +173,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose your store language. Your cart and sign-in are kept.'**
   String get languageDescription;
+
+  /// No description provided for @appLanguageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your app language.'**
+  String get appLanguageDescription;
+
+  /// No description provided for @appInterfaceLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get appInterfaceLanguage;
+
+  /// No description provided for @followStoreLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow store language'**
+  String get followStoreLanguage;
 
   /// No description provided for @languageChangeFailed.
   ///
@@ -644,6 +672,48 @@ abstract class AppLocalizations {
   /// **'Already have an account?'**
   String get alreadyHaveAnAccount;
 
+  /// No description provided for @dontHaveAnAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get dontHaveAnAccount;
+
+  /// No description provided for @welcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get welcomeBack;
+
+  /// No description provided for @signInToAccessYourOrdersAndAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to access your orders and account'**
+  String get signInToAccessYourOrdersAndAccount;
+
+  /// No description provided for @enterYourPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get enterYourPassword;
+
+  /// No description provided for @joinStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {value}'**
+  String joinStore(String value);
+
+  /// No description provided for @createAnAccountToStartShoppingAndTrackYourOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account to start shopping and track your orders'**
+  String get createAnAccountToStartShoppingAndTrackYourOrders;
+
+  /// No description provided for @reEnterYourPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter your password'**
+  String get reEnterYourPassword;
+
   /// No description provided for @confirmPassword.
   ///
   /// In en, this message translates to:
@@ -673,6 +743,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset password'**
   String get resetPassword;
+
+  /// No description provided for @checkYourEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get checkYourEmail;
+
+  /// No description provided for @resetYourPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get resetYourPassword;
+
+  /// No description provided for @passwordResetInstructionsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We have sent password reset instructions to {value}'**
+  String passwordResetInstructionsSent(String value);
+
+  /// No description provided for @enterEmailForResetLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the email address associated with your account and we will send you a reset link.'**
+  String get enterEmailForResetLink;
+
+  /// No description provided for @didntReceiveResetEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t receive the email? Check your spam folder or try again.'**
+  String get didntReceiveResetEmailHint;
+
+  /// No description provided for @tryAnotherEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another email'**
+  String get tryAnotherEmail;
+
+  /// No description provided for @backToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get backToSignIn;
+
+  /// No description provided for @setNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Set new password'**
+  String get setNewPassword;
 
   /// No description provided for @sendResetLink.
   ///
@@ -769,6 +887,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open download.'**
   String get couldNotOpenDownload;
+
+  /// No description provided for @noDownloadUrlAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No download URL available.'**
+  String get noDownloadUrlAvailable;
+
+  /// No description provided for @invalidDownloadUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid download URL.'**
+  String get invalidDownloadUrl;
 
   /// No description provided for @signInToManageYourAccount.
   ///
@@ -950,6 +1080,54 @@ abstract class AppLocalizations {
   /// **'Package received'**
   String get packageReceived;
 
+  /// No description provided for @statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'pending'**
+  String get statusPending;
+
+  /// No description provided for @statusProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'processing'**
+  String get statusProcessing;
+
+  /// No description provided for @statusOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'on hold'**
+  String get statusOnHold;
+
+  /// No description provided for @statusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'completed'**
+  String get statusCompleted;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'cancelled'**
+  String get statusCancelled;
+
+  /// No description provided for @statusRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'refunded'**
+  String get statusRefunded;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'failed'**
+  String get statusFailed;
+
+  /// No description provided for @statusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get statusUnknown;
+
   /// No description provided for @tracking.
   ///
   /// In en, this message translates to:
@@ -1034,6 +1212,12 @@ abstract class AppLocalizations {
   /// **'I agree to the terms and conditions'**
   String get iAgreeToTheTermsAndConditions;
 
+  /// No description provided for @iAgreeToThe.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the'**
+  String get iAgreeToThe;
+
   /// No description provided for @termsAndConditions.
   ///
   /// In en, this message translates to:
@@ -1051,6 +1235,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Privacy policy'**
   String get privacyPolicy;
+
+  /// No description provided for @completePurchaseSecurely.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your purchase securely with the store\'s available payment options.'**
+  String get completePurchaseSecurely;
+
+  /// No description provided for @earlierCheckoutNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier checkout did not finish confirming. Recover that order before making another purchase.'**
+  String get earlierCheckoutNotConfirmed;
+
+  /// No description provided for @noCheckoutUrlReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'No checkout URL returned.'**
+  String get noCheckoutUrlReturned;
+
+  /// No description provided for @checkoutCouldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout could not load. Return to checkout to retry.'**
+  String get checkoutCouldNotLoad;
+
+  /// No description provided for @paymentLinkNeedsAdapter.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment link needs a supported payment adapter.'**
+  String get paymentLinkNeedsAdapter;
+
+  /// No description provided for @paymentDestinationDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'The store has not enabled this payment destination.'**
+  String get paymentDestinationDisabled;
+
+  /// No description provided for @unableToOpenCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open checkout. Please return and try again.'**
+  String get unableToOpenCheckout;
+
+  /// No description provided for @unapprovedCheckoutDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Unapproved checkout destination.'**
+  String get unapprovedCheckoutDestination;
 
   /// No description provided for @completeThisPaymentOnTheStoreWebsiteCheckout.
   ///
@@ -1172,6 +1404,12 @@ abstract class AppLocalizations {
   /// **'Option'**
   String get option;
 
+  /// No description provided for @skuValue.
+  ///
+  /// In en, this message translates to:
+  /// **'SKU: {value}'**
+  String skuValue(String value);
+
   /// No description provided for @shareProduct.
   ///
   /// In en, this message translates to:
@@ -1243,6 +1481,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notify me when back in stock'**
   String get notifyMeWhenBackInStock;
+
+  /// No description provided for @backInStockSignupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Signups are saved on your store. Email delivery requires a back-in-stock integration (see Bridge extensions docs).'**
+  String get backInStockSignupHint;
 
   /// No description provided for @iAgreeToReceiveBackInStockEmails.
   ///
@@ -1484,12 +1728,96 @@ abstract class AppLocalizations {
   /// **'Request received.'**
   String get requestReceived;
 
+  /// No description provided for @privacyDeletionConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The store administrator will remove your customer account and process your personal data request. Required order records may be retained under the store privacy policy.'**
+  String get privacyDeletionConfirmMessage;
+
+  /// No description provided for @sendingRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending request…'**
+  String get sendingRequest;
+
+  /// No description provided for @unableToLoadRequestStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load request status. {value}'**
+  String unableToLoadRequestStatus(String value);
+
+  /// No description provided for @deletionRequestStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion request: {value}'**
+  String deletionRequestStatus(String value);
+
   /// No description provided for @youCanRequestDeletionFromHereTheStoreProcessesRequestsThroughItsPrivacyToolsDeletingTheAppAloneDoesNotDeleteYourAccount.
   ///
   /// In en, this message translates to:
   /// **'You can request deletion from here. The store processes requests through its privacy tools. Deleting the app alone does not delete your account.'**
   String
   get youCanRequestDeletionFromHereTheStoreProcessesRequestsThroughItsPrivacyToolsDeletingTheAppAloneDoesNotDeleteYourAccount;
+
+  /// No description provided for @connectingToYourStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to your store…'**
+  String get connectingToYourStore;
+
+  /// No description provided for @bridgeMinVersionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Bridge {version} is below minimum {minVersion}.'**
+  String bridgeMinVersionError(String version, String minVersion);
+
+  /// No description provided for @storeIsUnavailableRightNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Store is unavailable right now.'**
+  String get storeIsUnavailableRightNow;
+
+  /// No description provided for @couldNotConnectToStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the store.'**
+  String get couldNotConnectToStore;
+
+  /// No description provided for @emptyResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty response.'**
+  String get emptyResponse;
+
+  /// No description provided for @unexpectedResponseShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected response shape.'**
+  String get unexpectedResponseShape;
+
+  /// No description provided for @storeLanguageChangedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'The store language changed. Please retry.'**
+  String get storeLanguageChangedRetry;
+
+  /// No description provided for @couldNotRestoreStoreSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore your store session.'**
+  String get couldNotRestoreStoreSession;
+
+  /// No description provided for @unresolvedCheckoutError.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier checkout is unresolved. Restore its details and retry, or check your orders before starting another purchase.'**
+  String get unresolvedCheckoutError;
+
+  /// No description provided for @requestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed ({value}).'**
+  String requestFailed(String value);
 
   /// No description provided for @sessionEnded.
   ///
@@ -1689,7 +2017,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['ar', 'en'].contains(locale.languageCode);
+      <String>['ar', 'de', 'en', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -1700,8 +2028,12 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return AppLocalizationsAr();
+    case 'de':
+      return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'it':
+      return AppLocalizationsIt();
   }
 
   throw FlutterError(

@@ -70,11 +70,9 @@ final homepageMerchandisingProvider = Provider<HomepageMerchandising>((ref) {
     trustItems: asJsonList(homepage['trust_items']),
     promo: asJsonMap(homepage['promo_banner']),
     bestSellersHeading:
-        asJsonMap(homepage['best_sellers'])?['heading']?.toString() ??
-        'Best Sellers',
+        asJsonMap(homepage['best_sellers'])?['heading']?.toString(),
     newArrivalsHeading:
-        asJsonMap(homepage['new_arrivals'])?['heading']?.toString() ??
-        'New Arrivals',
+        asJsonMap(homepage['new_arrivals'])?['heading']?.toString(),
   );
 });
 
@@ -84,16 +82,16 @@ class HomepageMerchandising {
     required this.trustItems,
     this.announcement,
     this.promo,
-    this.bestSellersHeading = 'Best Sellers',
-    this.newArrivalsHeading = 'New Arrivals',
+    this.bestSellersHeading,
+    this.newArrivalsHeading,
   });
 
   final JsonMap? announcement;
   final JsonMap hero;
   final List<JsonMap> trustItems;
   final JsonMap? promo;
-  final String bestSellersHeading;
-  final String newArrivalsHeading;
+  final String? bestSellersHeading;
+  final String? newArrivalsHeading;
 }
 
 /// Default billing/shipping country from checkout config (no hardcoded locale).

@@ -4,5 +4,6 @@
   ],
   "dart.flutterBuildAdditionalArgs": [
     "--dart-define-from-file=dart_defines.local.json"
-  ]
+  ],
+  "dart.flutterSdkPath": ".fvm/versions/3.50.1"
 }

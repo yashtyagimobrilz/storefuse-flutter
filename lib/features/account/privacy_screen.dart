@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/providers.dart';
+import '../../core/ui/show_store_error.dart';
 import '../../core/widgets/confirm_dialog.dart';
 
 class PrivacyScreen extends ConsumerStatefulWidget {
@@ -14,7 +15,10 @@ class PrivacyScreen extends ConsumerStatefulWidget {
 
 class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   bool _busy = false;
-  String? _message;
+  String? _status;
+  Object? _statusLoadError;
+  String? _serverMessage;
+  bool _requestedFallback = false;
 
   @override
   void initState() {
@@ -28,14 +32,14 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
       final result = await client.accountDeletionStatus();
       final status = result.data['status']?.toString() ?? 'none';
       if (mounted && status != 'none') {
-        setState(
-          () => _message =
-              'Deletion request: ${status.replaceAll('request-', '').replaceAll('-', ' ')}',
-        );
+        setState(() {
+          _status = status.replaceAll('request-', '').replaceAll('-', ' ');
+          _statusLoadError = null;
+        });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _message = 'Unable to load request status. $e');
+        setState(() => _statusLoadError = e);
       }
     }
   }
@@ -44,8 +48,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
     final confirmed = await showConfirmDialog(
       context,
       title: context.l10n.requestAccountDeletion2,
-      message:
-          'The store administrator will remove your customer account and process your personal data request. Required order records may be retained under the store privacy policy.',
+      message: context.l10n.privacyDeletionConfirmMessage,
       confirmLabel: context.l10n.requestDeletion,
     );
     if (!confirmed || !mounted) return;
@@ -54,39 +57,63 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
       final client = await ref.read(apiClientProvider.future);
       final result = await client.requestAccountDeletion();
       if (mounted) {
-        setState(
-          () => _message =
-              result.data['message']?.toString() ??
-              context.l10n.requestReceived,
-        );
+        final msg = result.data['message']?.toString();
+        setState(() {
+          _serverMessage = msg;
+          _requestedFallback = msg == null;
+          _statusLoadError = null;
+        });
       }
     } catch (e) {
-      if (mounted) setState(() => _message = e.toString());
+      if (mounted) {
+        setState(() {
+          _statusLoadError = null;
+          _requestedFallback = false;
+          _serverMessage = localizedErrorMessage(context, e);
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  String? _displayMessage(BuildContext context) {
+    if (_serverMessage != null) return _serverMessage;
+    if (_requestedFallback) return context.l10n.requestReceived;
+    if (_status != null) return context.l10n.deletionRequestStatus(_status!);
+    if (_statusLoadError != null) {
+      return context.l10n.unableToLoadRequestStatus(
+        localizedErrorMessage(context, _statusLoadError!),
+      );
+    }
+    return null;
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.l10n.privacyAndAccountDeletion)),
-    body: ListView(
-      padding: EdgeInsets.all(24),
-      children: [
-        Text(
-          context
-              .l10n
-              .youCanRequestDeletionFromHereTheStoreProcessesRequestsThroughItsPrivacyToolsDeletingTheAppAloneDoesNotDeleteYourAccount,
-        ),
-        SizedBox(height: 24),
-        if (_message != null) Text(_message!),
-        FilledButton(
-          onPressed: _busy ? null : _request,
-          child: Text(
-            _busy ? 'Sending request…' : context.l10n.requestAccountDeletion,
+  Widget build(BuildContext context) {
+    final message = _displayMessage(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(context.l10n.privacyAndAccountDeletion)),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(
+            context
+                .l10n
+                .youCanRequestDeletionFromHereTheStoreProcessesRequestsThroughItsPrivacyToolsDeletingTheAppAloneDoesNotDeleteYourAccount,
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 24),
+          if (message != null) Text(message),
+          FilledButton(
+            onPressed: _busy ? null : _request,
+            child: Text(
+              _busy
+                  ? context.l10n.sendingRequest
+                  : context.l10n.requestAccountDeletion,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

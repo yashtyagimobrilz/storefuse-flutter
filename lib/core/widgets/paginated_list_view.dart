@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../models/json_helpers.dart';
 import '../models/paginated_result.dart';
 import 'empty_state_view.dart';
@@ -14,7 +15,7 @@ class PaginatedListView extends StatefulWidget {
     required this.loadPage,
     required this.itemBuilder,
     this.separatorBuilder,
-    this.emptyTitle = 'Nothing here yet',
+    this.emptyTitle,
     this.emptyMessage,
     this.padding,
     this.physics,
@@ -26,7 +27,7 @@ class PaginatedListView extends StatefulWidget {
   final Widget Function(BuildContext context, JsonMap item, int index)
   itemBuilder;
   final Widget Function(BuildContext context, int index)? separatorBuilder;
-  final String emptyTitle;
+  final String? emptyTitle;
   final String? emptyMessage;
   final EdgeInsetsGeometry? padding;
   final ScrollPhysics? physics;
@@ -135,8 +136,9 @@ class PaginatedListViewState extends State<PaginatedListView> {
       return ErrorView(message: _error.toString(), onRetry: _loadFirstPage);
     }
     if (_items.isEmpty) {
+      final l10n = AppLocalizations.of(context);
       return EmptyStateView(
-        title: widget.emptyTitle,
+        title: widget.emptyTitle ?? l10n?.nothingHereYet ?? 'Nothing here yet',
         message: widget.emptyMessage,
       );
     }

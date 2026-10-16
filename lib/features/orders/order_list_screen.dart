@@ -54,7 +54,9 @@ class _OrderListScreenState extends ConsumerState<OrderListScreen> {
             if (date != null) {
               final parsed = DateTime.tryParse(date);
               if (parsed != null) {
-                formattedDate = DateFormat.yMMMd().format(parsed);
+                formattedDate = DateFormat.yMMMd(
+                  Localizations.localeOf(context).toLanguageTag(),
+                ).format(parsed);
               }
             }
             return ListTile(

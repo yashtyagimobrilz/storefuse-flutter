@@ -10,6 +10,15 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/providers/providers.dart';
 import '../cart/cart_provider.dart';
 
+enum _CheckoutWebError {
+  loadFailed,
+  unsupportedPaymentLink,
+  paymentDestinationDisabled,
+  unapprovedDestination,
+  unableToOpen,
+  orderNotVerified,
+}
+
 class CheckoutWebViewScreen extends ConsumerStatefulWidget {
   const CheckoutWebViewScreen({
     super.key,
@@ -29,7 +38,7 @@ class CheckoutWebViewScreen extends ConsumerStatefulWidget {
 class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
   late final WebViewController _controller;
   int _progress = 0;
-  String? _error;
+  _CheckoutWebError? _error;
   bool _verifying = false;
   bool _orderVerified = false;
 
@@ -61,10 +70,7 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
           },
           onWebResourceError: (error) {
             if (error.isForMainFrame == true && mounted) {
-              setState(
-                () => _error =
-                    'Checkout could not load. Return to checkout to retry.',
-              );
+              setState(() => _error = _CheckoutWebError.loadFailed);
             }
           },
           onNavigationRequest: (request) async {
@@ -73,8 +79,7 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
                 !{'http', 'https'}.contains(original.scheme)) {
               if (mounted) {
                 setState(
-                  () => _error =
-                      'This payment link needs a supported payment adapter.',
+                  () => _error = _CheckoutWebError.unsupportedPaymentLink,
                 );
               }
               return NavigationDecision.prevent;
@@ -87,8 +92,7 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
             if (!allowed) {
               if (mounted) {
                 setState(
-                  () => _error =
-                      'The store has not enabled this payment destination.',
+                  () => _error = _CheckoutWebError.paymentDestinationDisabled,
                 );
               }
               return NavigationDecision.prevent;
@@ -112,7 +116,10 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
     try {
       final uri = _localUrl(Uri.parse(widget.initialUrl));
       if (!_storeOrigin(uri) && !widget.paymentOrigins.contains(uri.origin)) {
-        throw StateError('Unapproved checkout destination.');
+        if (mounted) {
+          setState(() => _error = _CheckoutWebError.unapprovedDestination);
+        }
+        return;
       }
       if (widget.handoffToken != null) {
         await WebViewCookieManager().clearCookies();
@@ -131,10 +138,7 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
       }
     } catch (_) {
       if (mounted) {
-        setState(
-          () =>
-              _error = 'Unable to open checkout. Please return and try again.',
-        );
+        setState(() => _error = _CheckoutWebError.unableToOpen);
       }
     }
   }
@@ -160,14 +164,25 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
     } catch (_) {
       _verifying = false;
       if (mounted) {
-        setState(
-          () => _error = context
-              .l10n
-              .weCouldNotVerifyTheOrderYetCheckYourOrdersBeforeTryingAgain,
-        );
+        setState(() => _error = _CheckoutWebError.orderNotVerified);
       }
     }
     return true;
+  }
+
+  String _localizedError(BuildContext context, _CheckoutWebError error) {
+    return switch (error) {
+      _CheckoutWebError.loadFailed => context.l10n.checkoutCouldNotLoad,
+      _CheckoutWebError.unsupportedPaymentLink =>
+        context.l10n.paymentLinkNeedsAdapter,
+      _CheckoutWebError.paymentDestinationDisabled =>
+        context.l10n.paymentDestinationDisabled,
+      _CheckoutWebError.unapprovedDestination =>
+        context.l10n.unapprovedCheckoutDestination,
+      _CheckoutWebError.unableToOpen => context.l10n.unableToOpenCheckout,
+      _CheckoutWebError.orderNotVerified =>
+        context.l10n.weCouldNotVerifyTheOrderYetCheckYourOrdersBeforeTryingAgain,
+    };
   }
 
   @override
@@ -185,7 +200,10 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
           if (_progress < 100 || _verifying)
             LinearProgressIndicator(value: _verifying ? null : _progress / 100),
           if (_error != null)
-            Padding(padding: EdgeInsets.all(16), child: Text(_error!)),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(_localizedError(context, _error!)),
+            ),
           Expanded(child: WebViewWidget(controller: _controller)),
         ],
       ),

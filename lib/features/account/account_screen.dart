@@ -29,7 +29,7 @@ class AccountScreen extends ConsumerWidget {
         error: (e, _) {
           if (e is AuthSessionUnavailableException) {
             return ErrorView(
-              message: e.message,
+              message: e.localizedMessage(context),
               isOffline: e.isOffline,
               onRetry: () => ref.invalidate(authSessionProvider),
             );

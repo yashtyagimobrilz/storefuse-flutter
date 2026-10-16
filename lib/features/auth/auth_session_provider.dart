@@ -1,8 +1,10 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/models/json_helpers.dart';
 import '../../core/api/api_exception.dart';
+import '../../core/models/json_helpers.dart';
 import '../../core/providers/providers.dart';
+import '../../l10n/l10n_context.dart';
 import '../bootstrap/bootstrap_provider.dart';
 
 /// Session load failed due to connectivity or server errors (not guest state).
@@ -16,6 +18,10 @@ class AuthSessionUnavailableException implements Exception {
   String get message => cause.isOffline
       ? 'You appear to be offline. Check your connection and try again.'
       : 'We could not reach the store. Try again in a moment.';
+
+  String localizedMessage(BuildContext context) => cause.isOffline
+      ? context.l10n.youAppearToBeOfflineCheckYourConnectionAndTryAgain
+      : context.l10n.weCouldNotReachTheStoreTryAgainInAMoment;
 }
 
 final authSessionProvider = FutureProvider<JsonMap?>((ref) async {

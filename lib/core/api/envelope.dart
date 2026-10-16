@@ -27,7 +27,10 @@ class EnvelopeParser {
     final apiVersion = json['api_version'] as String? ?? '';
     final dataRaw = json['data'];
     if (dataRaw is! Map<String, dynamic>) {
-      throw StoreFuseApiException(message: 'Unexpected response shape.');
+      throw StoreFuseApiException(
+        message: 'Unexpected response shape.',
+        code: 'unexpected_response',
+      );
     }
     return EnvelopeResult(
       schema: schema,
@@ -57,12 +60,16 @@ class EnvelopeParser {
     if (err is Map<String, dynamic>) {
       return StoreFuseApiException(
         message: err['message'] as String? ?? 'Something went wrong.',
-        code: err['code'] as String?,
+        code: err['code'] as String? ??
+            (err['message'] == null ? 'generic_error' : null),
         status: err['status'] is int ? err['status'] as int : null,
         schema: json['schema'] as String?,
       );
     }
-    return StoreFuseApiException(message: 'Something went wrong.');
+    return StoreFuseApiException(
+      message: 'Something went wrong.',
+      code: 'generic_error',
+    );
   }
 
   static StoreFuseApiException parseHttpBody(dynamic body, int? statusCode) {
@@ -73,6 +80,7 @@ class EnvelopeParser {
     }
     return StoreFuseApiException(
       message: 'Request failed (${statusCode ?? 'unknown'}).',
+      code: 'http_failed',
       status: statusCode,
     );
   }

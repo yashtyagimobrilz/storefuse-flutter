@@ -37,11 +37,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get about => 'About';
+
+  @override
   String get language => 'Language';
 
   @override
   String get languageDescription =>
       'Choose your store language. Your cart and sign-in are kept.';
+
+  @override
+  String get appLanguageDescription => 'Choose your app language.';
+
+  @override
+  String get appInterfaceLanguage => 'App language';
+
+  @override
+  String get followStoreLanguage => 'Follow store language';
 
   @override
   String get languageChangeFailed =>
@@ -286,6 +298,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alreadyHaveAnAccount => 'Already have an account?';
 
   @override
+  String get dontHaveAnAccount => 'Don\'t have an account?';
+
+  @override
+  String get welcomeBack => 'Welcome back';
+
+  @override
+  String get signInToAccessYourOrdersAndAccount =>
+      'Sign in to access your orders and account';
+
+  @override
+  String get enterYourPassword => 'Enter your password';
+
+  @override
+  String joinStore(String value) {
+    return 'Join $value';
+  }
+
+  @override
+  String get createAnAccountToStartShoppingAndTrackYourOrders =>
+      'Create an account to start shopping and track your orders';
+
+  @override
+  String get reEnterYourPassword => 'Re-enter your password';
+
+  @override
   String get confirmPassword => 'Confirm password';
 
   @override
@@ -299,6 +336,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetPassword => 'Reset password';
+
+  @override
+  String get checkYourEmail => 'Check your email';
+
+  @override
+  String get resetYourPassword => 'Reset your password';
+
+  @override
+  String passwordResetInstructionsSent(String value) {
+    return 'We have sent password reset instructions to $value';
+  }
+
+  @override
+  String get enterEmailForResetLink =>
+      'Enter the email address associated with your account and we will send you a reset link.';
+
+  @override
+  String get didntReceiveResetEmailHint =>
+      'Didn\'t receive the email? Check your spam folder or try again.';
+
+  @override
+  String get tryAnotherEmail => 'Try another email';
+
+  @override
+  String get backToSignIn => 'Back to sign in';
+
+  @override
+  String get setNewPassword => 'Set new password';
 
   @override
   String get sendResetLink => 'Send reset link';
@@ -348,6 +413,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get couldNotOpenDownload => 'Could not open download.';
+
+  @override
+  String get noDownloadUrlAvailable => 'No download URL available.';
+
+  @override
+  String get invalidDownloadUrl => 'Invalid download URL.';
 
   @override
   String get signInToManageYourAccount => 'Sign in to manage your account';
@@ -445,6 +516,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get packageReceived => 'Package received';
 
   @override
+  String get statusPending => 'pending';
+
+  @override
+  String get statusProcessing => 'processing';
+
+  @override
+  String get statusOnHold => 'on hold';
+
+  @override
+  String get statusCompleted => 'completed';
+
+  @override
+  String get statusCancelled => 'cancelled';
+
+  @override
+  String get statusRefunded => 'refunded';
+
+  @override
+  String get statusFailed => 'failed';
+
+  @override
+  String get statusUnknown => 'unknown';
+
+  @override
   String get tracking => 'Tracking';
 
   @override
@@ -491,6 +586,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'I agree to the terms and conditions';
 
   @override
+  String get iAgreeToThe => 'I agree to the';
+
+  @override
   String get termsAndConditions => 'Terms and conditions';
 
   @override
@@ -498,6 +596,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get completePurchaseSecurely =>
+      'Complete your purchase securely with the store\'s available payment options.';
+
+  @override
+  String get earlierCheckoutNotConfirmed =>
+      'An earlier checkout did not finish confirming. Recover that order before making another purchase.';
+
+  @override
+  String get noCheckoutUrlReturned => 'No checkout URL returned.';
+
+  @override
+  String get checkoutCouldNotLoad =>
+      'Checkout could not load. Return to checkout to retry.';
+
+  @override
+  String get paymentLinkNeedsAdapter =>
+      'This payment link needs a supported payment adapter.';
+
+  @override
+  String get paymentDestinationDisabled =>
+      'The store has not enabled this payment destination.';
+
+  @override
+  String get unableToOpenCheckout =>
+      'Unable to open checkout. Please return and try again.';
+
+  @override
+  String get unapprovedCheckoutDestination =>
+      'Unapproved checkout destination.';
 
   @override
   String get completeThisPaymentOnTheStoreWebsiteCheckout =>
@@ -567,6 +696,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get option => 'Option';
 
   @override
+  String skuValue(String value) {
+    return 'SKU: $value';
+  }
+
+  @override
   String get shareProduct => 'Share product';
 
   @override
@@ -601,6 +735,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifyMeWhenBackInStock => 'Notify me when back in stock';
+
+  @override
+  String get backInStockSignupHint =>
+      'Signups are saved on your store. Email delivery requires a back-in-stock integration (see Bridge extensions docs).';
 
   @override
   String get iAgreeToReceiveBackInStockEmails =>
@@ -724,9 +862,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestReceived => 'Request received.';
 
   @override
+  String get privacyDeletionConfirmMessage =>
+      'The store administrator will remove your customer account and process your personal data request. Required order records may be retained under the store privacy policy.';
+
+  @override
+  String get sendingRequest => 'Sending request…';
+
+  @override
+  String unableToLoadRequestStatus(String value) {
+    return 'Unable to load request status. $value';
+  }
+
+  @override
+  String deletionRequestStatus(String value) {
+    return 'Deletion request: $value';
+  }
+
+  @override
   String
   get youCanRequestDeletionFromHereTheStoreProcessesRequestsThroughItsPrivacyToolsDeletingTheAppAloneDoesNotDeleteYourAccount =>
       'You can request deletion from here. The store processes requests through its privacy tools. Deleting the app alone does not delete your account.';
+
+  @override
+  String get connectingToYourStore => 'Connecting to your store…';
+
+  @override
+  String bridgeMinVersionError(String version, String minVersion) {
+    return 'Bridge $version is below minimum $minVersion.';
+  }
+
+  @override
+  String get storeIsUnavailableRightNow => 'Store is unavailable right now.';
+
+  @override
+  String get couldNotConnectToStore => 'Could not connect to the store.';
+
+  @override
+  String get emptyResponse => 'Empty response.';
+
+  @override
+  String get unexpectedResponseShape => 'Unexpected response shape.';
+
+  @override
+  String get storeLanguageChangedRetry =>
+      'The store language changed. Please retry.';
+
+  @override
+  String get couldNotRestoreStoreSession =>
+      'Could not restore your store session.';
+
+  @override
+  String get unresolvedCheckoutError =>
+      'An earlier checkout is unresolved. Restore its details and retry, or check your orders before starting another purchase.';
+
+  @override
+  String requestFailed(String value) {
+    return 'Request failed ($value).';
+  }
 
   @override
   String get sessionEnded => 'Session ended';
