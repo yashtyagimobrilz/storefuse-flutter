@@ -48,12 +48,12 @@ Expect `data.items` with products. **If `items` is empty** (common on a fresh in
 
 | Target | `BRIDGE_BASE_URL` |
 |--------|-------------------|
-| Android emulator | `http://10.0.2.2` |
+| Android emulator | `https://novapp.mobrilz.ai` |
 | Windows / iOS simulator | `http://localhost` |
 | Physical device | `http://<your-pc-lan-ip>` |
 
 ```bash
-flutter run --dart-define=BRIDGE_BASE_URL=http://10.0.2.2 --dart-define=APP_FLAVOR=dev
+flutter run --dart-define=BRIDGE_BASE_URL=https://novapp.mobrilz.ai --dart-define=APP_FLAVOR=dev
 ```
 
 ## Exit criteria

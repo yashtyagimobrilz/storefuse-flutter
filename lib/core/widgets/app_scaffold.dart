@@ -70,31 +70,10 @@ class AppScaffold extends ConsumerWidget {
                     },
                   )
                 : null),
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (logoUrl != null)
-              Padding(
-                padding: EdgeInsetsDirectional.only(end: 8),
-                child: StoreLogo(
-                  logoUrl: logoUrl,
-                  height: 28,
-                  fallback: StoreFuseBrandLockup(
-                    name: title,
-                    markSize: 28,
-                    onAppBar: true,
-                  ),
-                ),
-              )
-            else
-              Flexible(
-                child: StoreFuseBrandLockup(
-                  name: title,
-                  markSize: 28,
-                  onAppBar: true,
-                ),
-              ),
-          ],
+        title: StoreFuseBrandLockup(
+          name: title,
+          markSize: 28,
+          onAppBar: true,
         ),
         actions: [
           ...?actions,
@@ -368,7 +347,15 @@ class _AppDrawer extends ConsumerWidget {
                   StoreLogo(
                     logoUrl: logoUrl,
                     height: 40,
-                    fallback: const NovacellLogo(height: 40),
+                    fallback: StoreFuseBrandLockup(
+                      name: ref.watch(storeNameProvider),
+                      markSize: 40,
+                      textStyle: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF0F172A),
+                          ),
+                    ),
                   ),
                   if (ref.watch(storeTaglineProvider) != null)
                     Padding(

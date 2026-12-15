@@ -1,6 +1,6 @@
 # Release and customization
 
-The 1.1 client requires StoreFuse Bridge 1.1.0. Run `flutter pub get`, `flutter analyze`, and `flutter test`. Local Android: `flutter run -d emulator-5554 --dart-define=BRIDGE_BASE_URL=http://10.0.2.2 --dart-define=APP_FLAVOR=dev`.
+The 1.1 client requires StoreFuse Bridge 1.1.0. Run `flutter pub get`, `flutter analyze`, and `flutter test`. Local Android: `flutter run -d emulator-5554 --dart-define=BRIDGE_BASE_URL=https://novapp.mobrilz.ai --dart-define=APP_FLAVOR=dev`.
 
 ## Per-client identity
 

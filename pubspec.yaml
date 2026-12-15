@@ -1,7 +1,7 @@
 name: storefuse_app
 description: StoreFuse Flutter mobile client for WooCommerce via StoreFuse Bridge.
 publish_to: 'none'
-version: 1.1.0+2
+version: 0.0.2+2
 
 environment:
   sdk: ^3.11.4
@@ -38,16 +38,13 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
-    - assets/branding/novacell_logo.webp
-    - assets/branding/novacell_logo_light.webp
-    - assets/branding/novacell_mark.webp
-    - assets/branding/storefuse-mark.svg
+    - assets/branding/novacell_logo.jpeg
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/branding/novacell_mark.webp
+  image_path: assets/branding/novacell_logo.jpeg
   adaptive_icon_background: '#0F172A'
-  adaptive_icon_foreground: assets/branding/novacell_mark.webp
+  adaptive_icon_foreground: assets/branding/novacell_logo.jpeg
   remove_alpha_ios: true
   background_color_ios: '#0F172A'

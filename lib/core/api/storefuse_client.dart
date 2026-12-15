@@ -434,7 +434,7 @@ class StoreFuseApiClient {
       final devHint = env.isProd
           ? ''
           : ' Cannot reach store at ${env.bridgeBaseUrl}. '
-                'Start XAMPP (Apache) and on Android emulator use http://10.0.2.2.';
+                'Start XAMPP (Apache) and on Android emulator use https://novapp.mobrilz.ai.';
       return StoreFuseApiException(
         message: 'You appear to be offline. Check your connection.$devHint',
         isOffline: true,

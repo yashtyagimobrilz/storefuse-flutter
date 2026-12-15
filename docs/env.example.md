@@ -50,7 +50,7 @@ In Cursor / VS Code, [`.vscode/settings.json`](../.vscode/settings.json) adds `-
 ## Inline defines (CI or one-off)
 
 ```bash
-flutter run --dart-define=APP_FLAVOR=dev --dart-define=BRIDGE_BASE_URL=http://10.0.2.2
+flutter run --dart-define=APP_FLAVOR=dev --dart-define=BRIDGE_BASE_URL=https://novapp.mobrilz.ai
 flutter build appbundle --release --dart-define=APP_FLAVOR=prod --dart-define=BRIDGE_BASE_URL=https://your-shop.com
 ```
 

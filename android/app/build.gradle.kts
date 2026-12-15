@@ -14,7 +14,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.storefuse.storefuse_app"
+    namespace = "com.novacell.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -25,7 +25,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = providers.gradleProperty("storefuseApplicationId").orElse("com.storefuse.storefuse_app").get()
+        applicationId = providers.gradleProperty("storefuseApplicationId").orElse("com.novacell.app").get()
         manifestPlaceholders["storefuseScheme"] = providers.gradleProperty("storefuseScheme").orElse("storefuse").get()
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.

@@ -41,6 +41,29 @@ class _FakeBootstrapNotifier extends BootstrapNotifier {
   }
 }
 
+class _FakeBootstrapWithRemoteLogoNotifier extends BootstrapNotifier {
+  @override
+  Future<BootstrapState> build() async {
+    return BootstrapState(
+      loading: false,
+      settingsData: {
+        'site': {
+          'name': 'Novacell',
+          'tagline': 'Pure Wellness',
+          'logo_url': 'https://example.com/old-logo.png',
+        },
+      },
+      modules: const {
+        'products': true,
+        'categories': true,
+        'cart': true,
+        'account': true,
+        'orders': true,
+      },
+    );
+  }
+}
+
 Widget _wrapWithApp({
   required Widget child,
   Locale locale = const Locale('en'),
@@ -73,7 +96,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
-  testWidgets('App uses only Novacell logo/mark and never renders StoreFuse SVG', (
+  testWidgets('App uses only novacell_logo.jpeg and never renders StoreFuse SVG', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -84,7 +107,9 @@ void main() {
               NovacellLogo(height: 32),
               NovacellMark(size: 32),
               StoreLogo(logoUrl: null, height: 32),
+              StoreLogo(logoUrl: 'https://example.com/old-logo.png', height: 32),
               StoreFuseBrandLockup(name: 'Account', markSize: 28, onAppBar: true),
+              StoreFuseBrandLockup(name: 'Novacell', markSize: 28, onAppBar: true),
             ],
           ),
         ),
@@ -93,8 +118,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SvgPicture), findsNothing);
-    expect(find.bySemanticsLabel('Novacell'), findsNWidgets(4));
+    expect(find.byType(ClipOval), findsNWidgets(6));
+    final images = tester.widgetList<Image>(find.byType(Image)).toList();
+    expect(images, hasLength(6));
+    for (final img in images) {
+      expect(img.image, isA<AssetImage>());
+      expect((img.image as AssetImage).assetName, novacellLogoAsset);
+    }
     expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Novacell'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AppScaffold renders novacell_logo.jpeg in AppBar and Drawer even with site logo_url', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrapWithApp(
+        overrides: [
+          bootstrapProvider.overrideWith(_FakeBootstrapWithRemoteLogoNotifier.new),
+          navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+        ],
+        child: const AppScaffold(
+          title: 'Novacell',
+          body: Text('Body'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final appBarImage = tester.widget<Image>(
+      find.descendant(of: find.byType(AppBar), matching: find.byType(Image)),
+    );
+    expect((appBarImage.image as AssetImage).assetName, novacellLogoAsset);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    final drawerImage = tester.widget<Image>(
+      find.descendant(
+        of: find.byType(DrawerHeader),
+        matching: find.byType(Image),
+      ),
+    );
+    expect((drawerImage.image as AssetImage).assetName, novacellLogoAsset);
     expect(tester.takeException(), isNull);
   });
 

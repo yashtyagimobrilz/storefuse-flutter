@@ -14,7 +14,7 @@ Expect `data.status === "ok"` and Bridge version ≥ **1.0.2**.
 
 | Target | `BRIDGE_BASE_URL` |
 |--------|-------------------|
-| Android emulator | `http://10.0.2.2` |
+| Android emulator | `https://novapp.mobrilz.ai` |
 | iOS simulator / desktop | `http://localhost` |
 | Physical device | `http://<your-pc-lan-ip>` |
 
@@ -28,7 +28,7 @@ If you open the repo through a **shortcut on another drive** (for example `D:\We
 
 ```powershell
 cd C:\xampp\htdocs\storefuse-flutter
-flutter run --dart-define=BRIDGE_BASE_URL=http://10.0.2.2 --dart-define=APP_FLAVOR=dev
+flutter run --dart-define=BRIDGE_BASE_URL=https://novapp.mobrilz.ai --dart-define=APP_FLAVOR=dev
 ```
 
 The repo also sets `kotlin.incremental=false` in `android/gradle.properties` and disables Kotlin incremental compile on all Android subprojects in `android/build.gradle.kts`. **If you see `different roots` in a Gradle error, you are almost certainly building from the wrong path** - switch to `C:\xampp\htdocs\storefuse-flutter` and clean caches (below).
@@ -47,7 +47,7 @@ flutter pub get
 
 ### Emulator: other Flutter apps
 
-If logcat shows `relay_uploader` or another package instead of `com.storefuse.storefuse_app`, uninstall the other app: `adb uninstall com.lasthash.relay_uploader`, then run StoreFuse again.
+If logcat shows `relay_uploader` or another package instead of `com.novacell.app`, uninstall the other app: `adb uninstall com.lasthash.relay_uploader`, then run StoreFuse again.
 
 ### Quick run script (Windows)
 
@@ -61,7 +61,7 @@ From repo root:
 
 ```bash
 flutter pub get
-flutter run --dart-define=BRIDGE_BASE_URL=http://10.0.2.2 --dart-define=APP_FLAVOR=dev
+flutter run --dart-define=BRIDGE_BASE_URL=https://novapp.mobrilz.ai --dart-define=APP_FLAVOR=dev
 ```
 
 Windows desktop against local WP:

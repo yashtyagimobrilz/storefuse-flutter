@@ -49,7 +49,7 @@ class AppEnv {
     const flavor = String.fromEnvironment('APP_FLAVOR', defaultValue: 'dev');
     const defaultUrl = flavor == 'prod'
         ? 'https://shop.example.com'
-        : 'http://10.0.2.2';
+        : 'https://novapp.mobrilz.ai';
     const apiNamespace = String.fromEnvironment(
       'API_NAMESPACE',
       defaultValue: 'storefuse/v1',

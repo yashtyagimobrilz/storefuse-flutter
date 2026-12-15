@@ -1,4 +1,4 @@
-package com.storefuse.storefuse_app
+package com.novacell.app
 
 import io.flutter.embedding.android.FlutterActivity
 

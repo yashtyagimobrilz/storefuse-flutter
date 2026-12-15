@@ -4,6 +4,6 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
 
 flutter run `
-  --dart-define=BRIDGE_BASE_URL=http://10.0.2.2 `
+  --dart-define=BRIDGE_BASE_URL=https://novapp.mobrilz.ai `
   --dart-define=APP_FLAVOR=dev `
   @args

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+/// Path to the bundled Novacell logo asset used across the app.
+const String novacellLogoAsset = 'assets/branding/novacell_logo.jpeg';
+
+/// Displays the circular Novacell logo clipped cleanly without JPEG corner artifacts.
 class NovacellLogo extends StatelessWidget {
   const NovacellLogo({
     super.key,
     this.height = 32,
-    this.fit = BoxFit.contain,
+    this.fit = BoxFit.cover,
     this.onAppBar = false,
   });
 
@@ -14,39 +18,36 @@ class NovacellLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final assetPath = (isDark || onAppBar)
-        ? 'assets/branding/novacell_logo.webp'
-        : 'assets/branding/novacell_logo_light.webp';
-
-    return Semantics(
-      label: 'Novacell',
-      image: true,
-      child: Image.asset(
-        assetPath,
-        height: height,
-        fit: fit,
-        errorBuilder: (_, _, _) => NovacellMark(size: height),
-      ),
-    );
+    return NovacellMark(size: height, fit: fit);
   }
 }
 
+/// Square circular-clipped Novacell emblem used in headers, badges, and auth screens.
 class NovacellMark extends StatelessWidget {
-  const NovacellMark({super.key, this.size = 32});
+  const NovacellMark({
+    super.key,
+    this.size = 32,
+    this.fit = BoxFit.cover,
+  });
 
   final double size;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       label: 'Novacell',
       image: true,
-      child: Image.asset(
-        'assets/branding/novacell_mark.webp',
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
+      child: SizedBox.square(
+        dimension: size,
+        child: ClipOval(
+          child: Image.asset(
+            novacellLogoAsset,
+            width: size,
+            height: size,
+            fit: fit,
+          ),
+        ),
       ),
     );
   }
@@ -72,7 +73,7 @@ class StoreFuseBrandLockup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trimmed = name.trim();
-    if (trimmed.isEmpty || trimmed.toLowerCase().contains('novacell')) {
+    if (trimmed.isEmpty) {
       return NovacellLogo(height: markSize, onAppBar: onAppBar);
     }
 

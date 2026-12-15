@@ -125,7 +125,7 @@ class BootstrapNotifier extends AsyncNotifier<BootstrapState> {
       final env = ref.read(appEnvProvider);
       final hint = env.isProd
           ? ''
-          : ' Check ${env.bridgeBaseUrl} (Android emulator: http://10.0.2.2).';
+          : ' Check ${env.bridgeBaseUrl} (Android emulator: https://novapp.mobrilz.ai).';
       return BootstrapState(
         loading: false,
         error: StoreFuseApiException(

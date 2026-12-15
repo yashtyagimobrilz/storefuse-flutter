@@ -1,7 +1,7 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'storefuse_brand.dart';
 
+/// Displays the bundled Novacell logo consistently across the app.
 class StoreLogo extends StatelessWidget {
   const StoreLogo({
     super.key,
@@ -16,14 +16,6 @@ class StoreLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (logoUrl == null || logoUrl!.isEmpty) {
-      return fallback ?? NovacellLogo(height: height);
-    }
-    return CachedNetworkImage(
-      imageUrl: logoUrl!,
-      height: height,
-      fit: BoxFit.contain,
-      errorWidget: (_, _, _) => fallback ?? NovacellLogo(height: height),
-    );
+    return fallback ?? NovacellLogo(height: height);
   }
 }

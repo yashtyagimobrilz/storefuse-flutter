@@ -6,7 +6,7 @@ Prepare the store: [local-store-setup.md](local-store-setup.md) and `scripts/loc
 
 ## How to run
 
-1. **Emulator** - `flutter run --dart-define=BRIDGE_BASE_URL=http://10.0.2.2`
+1. **Emulator** - `flutter run --dart-define=BRIDGE_BASE_URL=https://novapp.mobrilz.ai`
 2. **Physical device (same Wi‑Fi)** - `flutter run --dart-define=BRIDGE_BASE_URL=http://<PC-LAN-IP>`
 3. Mark each scenario **Pass** with notes (order key, error code, screenshots).
 4. Automated HTTP checks (no device): `python scripts/integration-local.py fixture-credentials.json` (Bridge repo).

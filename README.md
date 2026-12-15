@@ -14,7 +14,7 @@ WordPress **site root** (no trailing slash). Cookie jars are per flavor - do not
 
 | Target | Example |
 |--------|---------|
-| Android emulator | `http://10.0.2.2` (host machine localhost) |
+| Android emulator | `https://novapp.mobrilz.ai` (host machine localhost) |
 | iOS simulator | `http://localhost` |
 | Physical device | `http://192.168.x.x` (your PC LAN IP) |
 | Production | `https://shop.example.com` with `APP_FLAVOR=prod` |
@@ -25,11 +25,11 @@ Optional `--dart-define` values: see [docs/env.example.md](docs/env.example.md).
 
 The Bridge URL is **baked in at compile time** (`--dart-define`), not read from a `.env` at runtime - so GitHub never contains your shop URL.
 
-This repo’s [`.vscode/settings.json`](.vscode/settings.json) passes `--dart-define-from-file=dart_defines.local.json` for **Run / Debug / Flutter build in Cursor**. After you create `dart_defines.local.json`, use **Stop + Run** (hot restart does not change the URL). Without that file, Flutter falls back to dev defaults (`http://10.0.2.2`).
+This repo’s [`.vscode/settings.json`](.vscode/settings.json) passes `--dart-define-from-file=dart_defines.local.json` for **Run / Debug / Flutter build in Cursor**. After you create `dart_defines.local.json`, use **Stop + Run** (hot restart does not change the URL). Without that file, Flutter falls back to dev defaults (`https://novapp.mobrilz.ai`).
 
 ```bash
 flutter pub get
-flutter run --dart-define=BRIDGE_BASE_URL=http://10.0.2.2
+flutter run --dart-define=BRIDGE_BASE_URL=https://novapp.mobrilz.ai
 ```
 
 Optional: copy [`.vscode/launch.json.example`](.vscode/launch.json.example) to `.vscode/launch.json` for dev vs prod launch configs in VS Code / Cursor.
