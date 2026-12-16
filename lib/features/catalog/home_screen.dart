@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/models/json_helpers.dart';
+import '../../core/theme/store_colors.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/empty_state_view.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/shimmer_loading.dart';
+import '../../core/widgets/storefuse_brand.dart';
 import '../../l10n/l10n_context.dart';
 import '../bootstrap/app_ui_config.dart';
 import '../bootstrap/bootstrap_provider.dart';
@@ -14,7 +17,7 @@ import '../settings/language_provider.dart';
 import 'catalog_repository.dart';
 import 'novacell_shop_product_card.dart';
 
-/// Home screen presenting only products, styled after the Novacell website Shop section.
+/// Home screen presenting a brief Novacell Biotech introduction and Shop product catalog.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -209,6 +212,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
+                  const SliverToBoxAdapter(child: _HomeIntroBanner()),
                   SliverToBoxAdapter(
                     child: _ShopOrderingBar(
                       orderby: _orderby,
@@ -317,6 +321,88 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _HomeIntroBanner extends StatelessWidget {
+  const _HomeIntroBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final backgroundColor = isDark
+        ? theme.colorScheme.surfaceContainerLow
+        : const Color(0xFFFBFAF9);
+    final borderColor = isDark
+        ? theme.colorScheme.outlineVariant
+        : const Color(0xFFDBDBDB);
+    final bodyColor = isDark
+        ? theme.colorScheme.onSurfaceVariant
+        : const Color(0xFF475569);
+    final accentColor = isDark
+        ? theme.colorScheme.primary
+        : novacellAppBarColor;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          border: Border.all(color: borderColor),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const NovacellMark(size: 24),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.novacellCompanyName,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.homeNovacellIntro,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: bodyColor,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: accentColor,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => context.push('/settings/about-us'),
+                  icon: const Icon(Icons.biotech_outlined, size: 16),
+                  label: Text(l10n.aboutUs),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

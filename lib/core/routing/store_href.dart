@@ -49,6 +49,18 @@ String? storeHrefToRoute(String href) {
   if (path.startsWith('/home/posts/')) return path;
   if (path == '/settings') return '/settings';
   if (path == '/about' || path == '/settings/about') return '/settings/about';
+  if (path == '/about-us' ||
+      path == '/settings/about-us' ||
+      path == '/chi-siamo' ||
+      path == '/ueber-uns') {
+    return '/settings/about-us';
+  }
+  if (path == '/contact' ||
+      path == '/settings/contact' ||
+      path == '/contatti' ||
+      path == '/kontakt') {
+    return '/settings/contact';
+  }
   if (path == '/wishlist' || path == '/account/wishlist') {
     return '/account/wishlist';
   }

@@ -2058,6 +2058,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View as list'**
   String get viewAsList;
+
+  /// No description provided for @aboutUs.
+  ///
+  /// In en, this message translates to:
+  /// **'About Us'**
+  String get aboutUs;
+
+  /// No description provided for @contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get contact;
+
+  /// No description provided for @novacellCompanyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Novacell Biotech Company Srl'**
+  String get novacellCompanyName;
+
+  /// No description provided for @novacellLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Milan, Italy'**
+  String get novacellLocation;
+
+  /// No description provided for @aboutUsWhoWeAreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who We Are'**
+  String get aboutUsWhoWeAreTitle;
+
+  /// No description provided for @aboutUsWhoWeAreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Novacell Biotech Company Srl was established to research and develop integrative treatments in the areas of oncology, neurodegeneration, anti-aging, and in general for prevention and wellness. Our research laboratories are at the forefront of aging research, earning recognition for Novacell as a leader in dietary supplements and dermocosmetics with demonstrable results.'**
+  String get aboutUsWhoWeAreBody;
+
+  /// No description provided for @aboutUsResearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Research & Scientific Collaboration'**
+  String get aboutUsResearchTitle;
+
+  /// No description provided for @aboutUsResearchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Dr. Pier Mario Biava leads our commitment to research and development in collaboration with leading international research institutes. Together we develop next-generation dermocosmetic and nutraceutical solutions centered on cellular regeneration and differentiation factors.'**
+  String get aboutUsResearchBody;
+
+  /// No description provided for @aboutUsScienceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Zebrafish Caviar™ & Cellular Health'**
+  String get aboutUsScienceTitle;
+
+  /// No description provided for @aboutUsScienceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Zebrafish Caviar™ is an extract of zebrafish eggs composed of 99% proteins and 1% nucleic acids (DNA-RNA), standardized across 15 to 95 kDa protein fractions. Regenerative and differentiative factors support mitochondrial health, cell-cycle regulation, and telomere maintenance to help preserve cellular vitality.'**
+  String get aboutUsScienceBody;
+
+  /// No description provided for @aboutUsDisclaimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Important Information'**
+  String get aboutUsDisclaimerTitle;
+
+  /// No description provided for @aboutUsDisclaimerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Information provided is for informational purposes only and is not intended to diagnose or treat any disease. Dietary supplements are not a substitute for medical treatment, a varied balanced diet, or a healthy lifestyle.'**
+  String get aboutUsDisclaimerBody;
+
+  /// No description provided for @contactOfficeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Headquarters & Office Hours'**
+  String get contactOfficeTitle;
+
+  /// No description provided for @contactAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get contactAddressLabel;
+
+  /// No description provided for @contactAddressValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Via Mauro Macchi 27, 20124 Milan, Italy'**
+  String get contactAddressValue;
+
+  /// No description provided for @contactOfficeHoursLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Office hours'**
+  String get contactOfficeHoursLabel;
+
+  /// No description provided for @contactOfficeHoursValue.
+  ///
+  /// In en, this message translates to:
+  /// **'08:30 – 18:30'**
+  String get contactOfficeHoursValue;
+
+  /// No description provided for @contactOnlineOnlyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'We do not sell products at the office. Orders are placed online or by phone.'**
+  String get contactOnlineOnlyNotice;
+
+  /// No description provided for @contactConsultationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Consultation & Phone Orders'**
+  String get contactConsultationTitle;
+
+  /// No description provided for @contactConsultationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For a free consultation, email info@novacell.com or call +39 02 4775 0809 (Mon–Fri, 14:00 – 18:00). For phone orders, please call preferably between 09:00 and 14:00.'**
+  String get contactConsultationBody;
+
+  /// No description provided for @contactPhonesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Numbers'**
+  String get contactPhonesTitle;
+
+  /// No description provided for @contactDeptInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Information'**
+  String get contactDeptInfo;
+
+  /// No description provided for @contactDeptRegulatory.
+  ///
+  /// In en, this message translates to:
+  /// **'Regulatory'**
+  String get contactDeptRegulatory;
+
+  /// No description provided for @contactDeptRnD.
+  ///
+  /// In en, this message translates to:
+  /// **'Research & Development'**
+  String get contactDeptRnD;
+
+  /// No description provided for @contactDeptProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Production'**
+  String get contactDeptProduction;
+
+  /// No description provided for @contactEmailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Directory'**
+  String get contactEmailsTitle;
+
+  /// No description provided for @contactEmailGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General information & consultation'**
+  String get contactEmailGeneral;
+
+  /// No description provided for @contactEmailScientific.
+  ///
+  /// In en, this message translates to:
+  /// **'Scientific direction (Dr. Biava)'**
+  String get contactEmailScientific;
+
+  /// No description provided for @contactEmailOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get contactEmailOrders;
+
+  /// No description provided for @contactEmailQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get contactEmailQuality;
+
+  /// No description provided for @contactEmailRecruit.
+  ///
+  /// In en, this message translates to:
+  /// **'Careers & recruitment'**
+  String get contactEmailRecruit;
+
+  /// No description provided for @contactDistributorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Distributors'**
+  String get contactDistributorsTitle;
+
+  /// No description provided for @contactDistributorsItalyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Italy (Cell Integrity Brain & Age): Arnica Ingross Srl — Via Klagenfurt 64, 38121 Trento (TN), Tel. +39 0461 950883, info@arnica.it'**
+  String get contactDistributorsItalyNote;
+
+  /// No description provided for @contactDistributorsOtherNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Other product lines & international: Novacell Biotech Company Srl — Via Mauro Macchi 27, 20124 Milan, Tel. +39 02 4775 0809, info@novacell.com'**
+  String get contactDistributorsOtherNote;
+
+  /// No description provided for @homeNovacellIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Novacell Biotech Company Srl was established to study and develop integrative treatments in oncology, neurodegeneration, anti-aging, prevention, and wellness. Guided by Dr. Pier Mario Biava\'s research with leading institutes, Novacell formulates cellular regeneration supplements and dermocosmetics.'**
+  String get homeNovacellIntro;
 }
 
 class _AppLocalizationsDelegate

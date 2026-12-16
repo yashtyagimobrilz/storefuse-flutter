@@ -39,12 +39,13 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/novacell_logo.jpeg
+    - assets/branding/appicon.png
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/branding/novacell_logo.jpeg
+  image_path: assets/branding/appicon.png
   adaptive_icon_background: '#0F172A'
-  adaptive_icon_foreground: assets/branding/novacell_logo.jpeg
+  adaptive_icon_foreground: assets/branding/appicon.png
   remove_alpha_ios: true
   background_color_ios: '#0F172A'

@@ -43,7 +43,6 @@ class AppScaffold extends ConsumerWidget {
     final currentPath = GoRouterState.of(context).uri.path;
     final onMainTab = {
       '/home',
-      '/products',
       '/search',
       '/cart',
       '/account',
@@ -55,11 +54,14 @@ class AppScaffold extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: leading ??
+        leading:
+            leading ??
             (shouldShowBack
                 ? IconButton(
                     icon: const Icon(Icons.arrow_back),
-                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
                     color: Colors.white,
                     onPressed: () {
                       if (context.canPop()) {
@@ -70,11 +72,7 @@ class AppScaffold extends ConsumerWidget {
                     },
                   )
                 : null),
-        title: StoreFuseBrandLockup(
-          name: title,
-          markSize: 28,
-          onAppBar: true,
-        ),
+        title: StoreFuseBrandLockup(name: title, markSize: 28, onAppBar: true),
         actions: [
           ...?actions,
           if (!onMainTab && modules['cart'] != false)
@@ -130,7 +128,6 @@ class _StoreBottomNav extends ConsumerWidget {
     final cartCount = ref.watch(cartCountProvider);
     final routes = <String>[
       '/home',
-      if (modules['products'] != false) '/products',
       if (modules['cart'] != false) '/cart',
       if (modules['account'] != false) '/account',
     ];
@@ -141,11 +138,6 @@ class _StoreBottomNav extends ConsumerWidget {
         icon: Icon(Icons.home_outlined),
         label: context.l10n.home,
       ),
-      if (modules['products'] != false)
-        NavigationDestination(
-          icon: Icon(Icons.storefront_outlined),
-          label: context.l10n.shop,
-        ),
       if (modules['cart'] != false)
         NavigationDestination(
           icon: Badge(
@@ -168,9 +160,7 @@ class _StoreBottomNav extends ConsumerWidget {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 0.8),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 0.8)),
       ),
       child: NavigationBar(
         backgroundColor: Colors.white,
@@ -263,6 +253,12 @@ class _AppDrawer extends ConsumerWidget {
     if (lowerHref.contains('setting') || lowerLabel == 'settings') {
       return Icons.settings_outlined;
     }
+    if (lowerHref.contains('about-us')) {
+      return Icons.biotech_outlined;
+    }
+    if (lowerHref.contains('contact')) {
+      return Icons.contact_phone_outlined;
+    }
     if (lowerHref.contains('about') || lowerLabel == 'about') {
       return Icons.info_outline;
     }
@@ -277,7 +273,8 @@ class _AppDrawer extends ConsumerWidget {
     required String currentPath,
   }) {
     final route = storeHrefToRoute(href) ?? href;
-    final isSelected = currentPath == route ||
+    final isSelected =
+        currentPath == route ||
         (route != '/home' &&
             route != '/settings' &&
             currentPath.startsWith('$route/'));
@@ -287,9 +284,7 @@ class _AppDrawer extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       child: ListTile(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         leading: Icon(
           _iconForHref(href, label),
           color: isSelected ? primaryColor : const Color(0xFF475569),
@@ -317,8 +312,9 @@ class _AppDrawer extends ConsumerWidget {
         ? asJsonList(mainItems)
         : _defaultNavItems(context);
     final categoriesRaw = navAsync.valueOrNull?['categories'];
-    final categoryList =
-        categoriesRaw is List ? asJsonList(categoriesRaw) : <JsonMap>[];
+    final categoryList = categoriesRaw is List
+        ? asJsonList(categoriesRaw)
+        : <JsonMap>[];
 
     String currentPath = '/home';
     try {
@@ -363,8 +359,8 @@ class _AppDrawer extends ConsumerWidget {
                       child: Text(
                         ref.watch(storeTaglineProvider)!,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF64748B),
-                            ),
+                          color: const Color(0xFF64748B),
+                        ),
                       ),
                     ),
                 ],
@@ -403,8 +399,10 @@ class _AppDrawer extends ConsumerWidget {
               ),
               for (final cat in categoryList)
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 1,
+                  ),
                   child: ListTile(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -424,7 +422,8 @@ class _AppDrawer extends ConsumerWidget {
                       ),
                     ),
                     onTap: () {
-                      final href = cat['href']?.toString() ??
+                      final href =
+                          cat['href']?.toString() ??
                           '/categories/${cat['slug'] ?? ''}';
                       _navigateTo(context, ref, href);
                     },
@@ -459,6 +458,20 @@ class _AppDrawer extends ConsumerWidget {
               href: '/settings/about',
               currentPath: currentPath,
             ),
+            // _buildNavItem(
+            //   context,
+            //   ref,
+            //   label: context.l10n.aboutUs,
+            //   href: '/settings/about-us',
+            //   currentPath: currentPath,
+            // ),
+            // _buildNavItem(
+            //   context,
+            //   ref,
+            //   label: context.l10n.contact,
+            //   href: '/settings/contact',
+            //   currentPath: currentPath,
+            // ),
             const SizedBox(height: 16),
           ],
         ),

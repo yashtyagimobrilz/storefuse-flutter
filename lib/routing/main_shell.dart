@@ -20,13 +20,11 @@ class MainShell extends ConsumerWidget {
     final ui = ref.watch(appUiConfigProvider);
     const tabMap = {
       'home': 0,
-      'shop': 1,
       'search': 2,
       'cart': 3,
       'account': 4,
     };
     const moduleMap = {
-      'shop': 'products',
       'search': 'search',
       'cart': 'cart',
       'account': 'account',

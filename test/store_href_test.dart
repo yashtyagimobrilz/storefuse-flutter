@@ -13,5 +13,15 @@ void main() {
     expect(storeHrefToRoute('/home'), '/home');
     expect(storeHrefToRoute('/'), '/home');
     expect(storeHrefToRoute('/categories'), '/categories');
+    expect(storeHrefToRoute('/about'), '/settings/about');
+    expect(storeHrefToRoute('/settings/about'), '/settings/about');
+    expect(storeHrefToRoute('/about-us'), '/settings/about-us');
+    expect(storeHrefToRoute('/settings/about-us'), '/settings/about-us');
+    expect(storeHrefToRoute('/chi-siamo'), '/settings/about-us');
+    expect(storeHrefToRoute('/ueber-uns'), '/settings/about-us');
+    expect(storeHrefToRoute('/contact'), '/settings/contact');
+    expect(storeHrefToRoute('/settings/contact'), '/settings/contact');
+    expect(storeHrefToRoute('/contatti'), '/settings/contact');
+    expect(storeHrefToRoute('/kontakt'), '/settings/contact');
   });
 }

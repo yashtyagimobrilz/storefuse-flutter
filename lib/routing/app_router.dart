@@ -29,6 +29,8 @@ import '../features/search/search_screen.dart';
 import '../features/account/change_password_screen.dart';
 import '../features/account/edit_profile_screen.dart';
 import '../features/settings/about_screen.dart';
+import '../features/settings/about_us_screen.dart';
+import '../features/settings/contact_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/settings/localized_catalog.dart';
 import 'main_shell.dart';
@@ -203,6 +205,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/checkout', redirect: (_, _) => '/cart/checkout'),
       GoRoute(path: '/settings', builder: (_, _) => SettingsScreen()),
       GoRoute(path: '/settings/about', builder: (_, _) => AboutScreen()),
+      GoRoute(path: '/settings/about-us', builder: (_, _) => AboutUsScreen()),
+      GoRoute(path: '/settings/contact', builder: (_, _) => ContactScreen()),
       GoRoute(path: '/auth/login', builder: (_, _) => LoginScreen()),
       GoRoute(path: '/auth/register', builder: (_, _) => RegisterScreen()),
       GoRoute(

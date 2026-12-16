@@ -1087,4 +1087,119 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get viewAsList => 'عرض كقائمة';
+
+  @override
+  String get aboutUs => 'من نحن';
+
+  @override
+  String get contact => 'اتصل بنا';
+
+  @override
+  String get novacellCompanyName => 'Novacell Biotech Company Srl';
+
+  @override
+  String get novacellLocation => 'ميلانو، إيطاليا';
+
+  @override
+  String get aboutUsWhoWeAreTitle => 'من نحن';
+
+  @override
+  String get aboutUsWhoWeAreBody =>
+      'تأسست شركة Novacell Biotech Company Srl لدراسة وتطوير العلاجات التكاملية في مجالات الأورام والأمراض التنكسية العصبية ومكافحة الشيخوخة والوقاية والعافية بشكل عام. وتُعد مختبرات الأبحاث التابعة لنا في طليعة أبحاث الشيخوخة، حيث تقدم تركيبات غذائية وتجميلية طبية بنتائج مثبتة.';
+
+  @override
+  String get aboutUsResearchTitle => 'الأبحاث والتعاون العلمي';
+
+  @override
+  String get aboutUsResearchBody =>
+      'يقود الدكتور بيير ماريو بيافا التزامنا بالبحث والتطوير بالتعاون مع أبرز المعاهد البحثية الدولية، لتطوير الجيل القادم من مستحضرات التجميل الطبية والمكملات الغذائية القائمة على عوامل تجديد الخلايا وتمايزها.';
+
+  @override
+  String get aboutUsScienceTitle => 'Zebrafish Caviar™ وصحة الخلايا';
+
+  @override
+  String get aboutUsScienceBody =>
+      'مستخلص Zebrafish Caviar™ هو مستخلص من بيض سمك الزرد يتكوّن من 99% بروتينات و1% أحماض نووية (DNA-RNA)، ومعاير عبر أجزاء بروتينية تتراوح بين 15 و95 كيلودالتون، لدعم صحة الميتوكوندريا وتنظيم دورة الخلية والحفاظ على التيلوميرات.';
+
+  @override
+  String get aboutUsDisclaimerTitle => 'معلومات مهمة';
+
+  @override
+  String get aboutUsDisclaimerBody =>
+      'المعلومات المقدمة لأغراض إعلامية فقط ولا تُغني عن الاستشارة الطبية أو تشخيص الأمراض أو علاجها، ولا تُعد المكملات الغذائية بديلاً عن نظام غذائي متوازن ونمط حياة صحي.';
+
+  @override
+  String get contactOfficeTitle => 'المقر الرئيسي وساعات العمل';
+
+  @override
+  String get contactAddressLabel => 'العنوان';
+
+  @override
+  String get contactAddressValue =>
+      'Via Mauro Macchi 27، 20124 ميلانو، إيطاليا';
+
+  @override
+  String get contactOfficeHoursLabel => 'ساعات العمل';
+
+  @override
+  String get contactOfficeHoursValue => '08:30 – 18:30';
+
+  @override
+  String get contactOnlineOnlyNotice =>
+      'لا تتم المبيعات في المكتب؛ تُقبل الطلبات عبر الموقع والتطبيق أو عبر الهاتف فقط.';
+
+  @override
+  String get contactConsultationTitle => 'استشارة مجانية والطلبات الهاتفية';
+
+  @override
+  String get contactConsultationBody =>
+      'للحصول على استشارة مجانية راسلنا على info@novacell.com أو اتصل على ‎+39 02 4775 0809 (الإثنين–الجمعة، 14:00 – 18:00). وللطلبات الهاتفية يُفضّل الاتصال بين 09:00 و14:00.';
+
+  @override
+  String get contactPhonesTitle => 'أرقام الهاتف';
+
+  @override
+  String get contactDeptInfo => 'المعلومات العامة';
+
+  @override
+  String get contactDeptRegulatory => 'الشؤون التنظيمية';
+
+  @override
+  String get contactDeptRnD => 'البحث والتطوير';
+
+  @override
+  String get contactDeptProduction => 'الإنتاج';
+
+  @override
+  String get contactEmailsTitle => 'عناوين البريد الإلكتروني';
+
+  @override
+  String get contactEmailGeneral => 'المعلومات العامة والاستشارات';
+
+  @override
+  String get contactEmailScientific => 'الإدارة العلمية (د. بيافا)';
+
+  @override
+  String get contactEmailOrders => 'الطلبات';
+
+  @override
+  String get contactEmailQuality => 'الجودة';
+
+  @override
+  String get contactEmailRecruit => 'التوظيف';
+
+  @override
+  String get contactDistributorsTitle => 'الموزعون';
+
+  @override
+  String get contactDistributorsItalyNote =>
+      'إيطاليا (Cell Integrity Brain وAge): شركة Arnica Ingross Srl — Via Klagenfurt 64، 38121 ترينتو، هاتف ‎+39 0461 950883، info@arnica.it';
+
+  @override
+  String get contactDistributorsOtherNote =>
+      'باقي المنتجات والتوزيع الدولي: Novacell Biotech Company Srl — Via Mauro Macchi 27، 20124 ميلانو، هاتف ‎+39 02 4775 0809، info@novacell.com';
+
+  @override
+  String get homeNovacellIntro =>
+      'تأسست شركة Novacell Biotech Company Srl لدراسة وتطوير العلاجات التكاملية في مجالات الأورام والأمراض التنكسية العصبية ومكافحة الشيخوخة والوقاية والعافية. وبالتعاون مع معاهد أبحاث رائدة والدكتور بيير ماريو بيافا، تبتكر Novacell مكملات غذائية ومستحضرات عناية جلدية متطورة.';
 }

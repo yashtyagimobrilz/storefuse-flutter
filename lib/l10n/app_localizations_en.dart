@@ -1086,4 +1086,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewAsList => 'View as list';
+
+  @override
+  String get aboutUs => 'About Us';
+
+  @override
+  String get contact => 'Contact';
+
+  @override
+  String get novacellCompanyName => 'Novacell Biotech Company Srl';
+
+  @override
+  String get novacellLocation => 'Milan, Italy';
+
+  @override
+  String get aboutUsWhoWeAreTitle => 'Who We Are';
+
+  @override
+  String get aboutUsWhoWeAreBody =>
+      'Novacell Biotech Company Srl was established to research and develop integrative treatments in the areas of oncology, neurodegeneration, anti-aging, and in general for prevention and wellness. Our research laboratories are at the forefront of aging research, earning recognition for Novacell as a leader in dietary supplements and dermocosmetics with demonstrable results.';
+
+  @override
+  String get aboutUsResearchTitle => 'Research & Scientific Collaboration';
+
+  @override
+  String get aboutUsResearchBody =>
+      'Dr. Pier Mario Biava leads our commitment to research and development in collaboration with leading international research institutes. Together we develop next-generation dermocosmetic and nutraceutical solutions centered on cellular regeneration and differentiation factors.';
+
+  @override
+  String get aboutUsScienceTitle => 'Zebrafish Caviar™ & Cellular Health';
+
+  @override
+  String get aboutUsScienceBody =>
+      'Zebrafish Caviar™ is an extract of zebrafish eggs composed of 99% proteins and 1% nucleic acids (DNA-RNA), standardized across 15 to 95 kDa protein fractions. Regenerative and differentiative factors support mitochondrial health, cell-cycle regulation, and telomere maintenance to help preserve cellular vitality.';
+
+  @override
+  String get aboutUsDisclaimerTitle => 'Important Information';
+
+  @override
+  String get aboutUsDisclaimerBody =>
+      'Information provided is for informational purposes only and is not intended to diagnose or treat any disease. Dietary supplements are not a substitute for medical treatment, a varied balanced diet, or a healthy lifestyle.';
+
+  @override
+  String get contactOfficeTitle => 'Headquarters & Office Hours';
+
+  @override
+  String get contactAddressLabel => 'Address';
+
+  @override
+  String get contactAddressValue => 'Via Mauro Macchi 27, 20124 Milan, Italy';
+
+  @override
+  String get contactOfficeHoursLabel => 'Office hours';
+
+  @override
+  String get contactOfficeHoursValue => '08:30 – 18:30';
+
+  @override
+  String get contactOnlineOnlyNotice =>
+      'We do not sell products at the office. Orders are placed online or by phone.';
+
+  @override
+  String get contactConsultationTitle => 'Free Consultation & Phone Orders';
+
+  @override
+  String get contactConsultationBody =>
+      'For a free consultation, email info@novacell.com or call +39 02 4775 0809 (Mon–Fri, 14:00 – 18:00). For phone orders, please call preferably between 09:00 and 14:00.';
+
+  @override
+  String get contactPhonesTitle => 'Phone Numbers';
+
+  @override
+  String get contactDeptInfo => 'Information';
+
+  @override
+  String get contactDeptRegulatory => 'Regulatory';
+
+  @override
+  String get contactDeptRnD => 'Research & Development';
+
+  @override
+  String get contactDeptProduction => 'Production';
+
+  @override
+  String get contactEmailsTitle => 'Email Directory';
+
+  @override
+  String get contactEmailGeneral => 'General information & consultation';
+
+  @override
+  String get contactEmailScientific => 'Scientific direction (Dr. Biava)';
+
+  @override
+  String get contactEmailOrders => 'Orders';
+
+  @override
+  String get contactEmailQuality => 'Quality';
+
+  @override
+  String get contactEmailRecruit => 'Careers & recruitment';
+
+  @override
+  String get contactDistributorsTitle => 'Distributors';
+
+  @override
+  String get contactDistributorsItalyNote =>
+      'Italy (Cell Integrity Brain & Age): Arnica Ingross Srl — Via Klagenfurt 64, 38121 Trento (TN), Tel. +39 0461 950883, info@arnica.it';
+
+  @override
+  String get contactDistributorsOtherNote =>
+      'Other product lines & international: Novacell Biotech Company Srl — Via Mauro Macchi 27, 20124 Milan, Tel. +39 02 4775 0809, info@novacell.com';
+
+  @override
+  String get homeNovacellIntro =>
+      'Novacell Biotech Company Srl was established to study and develop integrative treatments in oncology, neurodegeneration, anti-aging, prevention, and wellness. Guided by Dr. Pier Mario Biava\'s research with leading institutes, Novacell formulates cellular regeneration supplements and dermocosmetics.';
 }

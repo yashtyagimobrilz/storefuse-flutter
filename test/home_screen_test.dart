@@ -14,11 +14,16 @@ import 'package:storefuse_app/features/catalog/storefront_providers.dart';
 import 'package:storefuse_app/features/settings/language_provider.dart';
 import 'package:storefuse_app/features/settings/store_language.dart';
 import 'package:storefuse_app/l10n/app_localizations.dart';
+import 'package:storefuse_app/routing/main_shell.dart';
 
 class _FakeBootstrapNotifier extends BootstrapNotifier {
-  _FakeBootstrapNotifier({this.productsEnabled = true});
+  _FakeBootstrapNotifier({
+    this.productsEnabled = true,
+    this.includeShopTab = false,
+  });
 
   final bool productsEnabled;
+  final bool includeShopTab;
 
   @override
   Future<BootstrapState> build() async {
@@ -26,6 +31,14 @@ class _FakeBootstrapNotifier extends BootstrapNotifier {
       loading: false,
       settingsData: {
         'site': {'name': 'Novacell', 'tagline': 'Pure Wellness'},
+        if (includeShopTab)
+          'app': {
+            'ui': {
+              'navigation': {
+                'tabs': ['home', 'shop', 'search', 'cart', 'account'],
+              },
+            },
+          },
       },
       modules: {
         'products': productsEnabled,
@@ -115,6 +128,10 @@ Widget _wrapHome({
         builder: (_, state) => Scaffold(
           body: Text('PDP:${state.pathParameters['slug']}'),
         ),
+      ),
+      GoRoute(
+        path: '/settings/about-us',
+        builder: (_, _) => const Scaffold(body: Text('ABOUT_US_ROUTE')),
       ),
     ],
   );
@@ -258,6 +275,13 @@ void main() {
     expect(find.text('32,90€'), findsOneWidget);
     expect(find.text('Cell Reprogram Gocce'), findsOneWidget);
     expect(find.text('0,00€'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('Select options'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Sale Formula'), findsOneWidget);
     expect(find.text('Sale'), findsOneWidget);
     expect(find.text('35,00€'), findsOneWidget);
@@ -354,6 +378,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Add to cart'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add to cart'));
     await tester.pumpAndSettle();
 
@@ -362,6 +392,10 @@ void main() {
     expect(fakeCart.added.first.quantity, 1);
     expect(find.text('Added to cart'), findsOneWidget);
 
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Details'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Details'));
     await tester.pumpAndSettle();
     expect(find.text('PDP:cell-reprogram'), findsOneWidget);
@@ -391,6 +425,12 @@ void main() {
           ),
         ],
       ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Cell Reprogram'),
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
     expect(find.text('Cell Reprogram'), findsOneWidget);
@@ -448,6 +488,12 @@ void main() {
 
     repo.shouldFail = false;
     await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Cell Reprogram'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Cell Reprogram'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -659,6 +705,193 @@ void main() {
     expect(find.text('Zellintegritätsalter – Tropfen'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'HomeScreen shows brief Novacell Biotech intro in en, it, de, and ar and links to About Us',
+    (tester) async {
+      final origSize = tester.view.physicalSize;
+      final origDpr = tester.view.devicePixelRatio;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.physicalSize = origSize;
+        tester.view.devicePixelRatio = origDpr;
+      });
+
+      for (final entry in const [
+        (Locale('en'), 'About Us', 'integrative treatments in oncology'),
+        (Locale('it'), 'Chi siamo', 'trattamenti integrativi'),
+        (Locale('de'), 'Über uns', 'integrative Behandlungen'),
+        (Locale('ar'), 'من نحن', 'العلاجات التكاملية'),
+      ]) {
+        await tester.pumpWidget(
+          _wrapHome(
+            key: ValueKey('intro_${entry.$1.languageCode}'),
+            locale: entry.$1,
+            textScale: entry.$1.languageCode == 'ar' ? 1.5 : 1.0,
+            overrides: [
+              bootstrapProvider.overrideWith(() => _FakeBootstrapNotifier()),
+              cartProvider.overrideWith(_FakeCartNotifier.new),
+              catalogRepositoryProvider.overrideWith(
+                (ref) => _RecordedCatalogRepository(
+                  ref,
+                  pages: {1: _sampleProducts.take(1).toList()},
+                ),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Novacell Biotech Company Srl'), findsOneWidget);
+        expect(find.textContaining(entry.$3), findsOneWidget);
+        expect(find.text(entry.$2), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+
+      // Verify English intro still supports ordering products directly and navigating to About Us.
+      final cart = _FakeCartNotifier();
+      await tester.pumpWidget(
+        _wrapHome(
+          key: const ValueKey('intro_actions'),
+          overrides: [
+            bootstrapProvider.overrideWith(() => _FakeBootstrapNotifier()),
+            cartProvider.overrideWith(() => cart),
+            catalogRepositoryProvider.overrideWith(
+              (ref) => _RecordedCatalogRepository(
+                ref,
+                pages: {1: _sampleProducts.take(1).toList()},
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Add to cart'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add to cart'));
+      await tester.pumpAndSettle();
+      expect(cart.added.single.productId, 3395);
+
+      await tester.scrollUntilVisible(
+        find.text('About Us'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('About Us'));
+      await tester.pumpAndSettle();
+      expect(find.text('ABOUT_US_ROUTE'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'MainShell omits Shop (Negozio) bottom tab even when settings include shop',
+    (tester) async {
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (context, state, shell) =>
+                MainShell(navigationShell: shell),
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/products',
+                    builder: (_, _) => const Scaffold(body: Text('Products')),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/search',
+                    builder: (_, _) => const Scaffold(body: Text('Search')),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/cart',
+                    builder: (_, _) => const Scaffold(body: Text('Cart')),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/account',
+                    builder: (_, _) => const Scaffold(body: Text('Account')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+            bootstrapProvider.overrideWith(
+              () => _FakeBootstrapNotifier(includeShopTab: true),
+            ),
+            catalogRepositoryProvider.overrideWith(
+              (ref) => _RecordedCatalogRepository(
+                ref,
+                pages: {1: _sampleProducts.take(1).toList()},
+              ),
+            ),
+          ],
+          child: MaterialApp.router(
+            locale: const Locale('it'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final navBar = find.byType(NavigationBar);
+      expect(navBar, findsOneWidget);
+      expect(
+        find.descendant(of: navBar, matching: find.text('Negozio')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: navBar, matching: find.text('Home')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: navBar, matching: find.text('Cerca')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: navBar, matching: find.text('Carrello')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: navBar, matching: find.text('Account')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 class _ApiErrorCatalogRepository extends CatalogRepository {

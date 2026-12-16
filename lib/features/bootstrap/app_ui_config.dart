@@ -144,7 +144,7 @@ class AppUiConfig {
     this.checkoutScreen = CheckoutScreenUiConfig.defaults,
     this.searchScreen = SearchScreenUiConfig.defaults,
     this.theme = ThemeUiConfig.defaults,
-    this.navTabs = const ['home', 'shop', 'search', 'cart', 'account'],
+    this.navTabs = const ['home', 'search', 'cart', 'account'],
     this.shopTitle,
     this.searchLayout,
     this.homeSectionOrder = _defaultHomeOrder,
@@ -265,7 +265,7 @@ class AppUiConfig {
               ?.map((e) => e.toString().toLowerCase().trim())
               .where((e) => e.isNotEmpty)
               .toList() ??
-          const ['home', 'shop', 'search', 'cart', 'account'],
+          const ['home', 'search', 'cart', 'account'],
       shopTitle: shop['title']?.toString(),
       searchLayout: searchOverride,
       homeSectionOrder: order.isEmpty ? _defaultHomeOrder : order,
