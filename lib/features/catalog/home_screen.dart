@@ -1,492 +1,574 @@
-import '../../l10n/l10n_context.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../core/models/json_helpers.dart';
-import '../../core/routing/store_href.dart';
-import '../../core/theme/store_colors.dart';
 import '../../core/widgets/app_scaffold.dart';
+import '../../core/widgets/empty_state_view.dart';
 import '../../core/widgets/error_view.dart';
-import '../../core/widgets/product_card.dart';
-import '../../core/widgets/shimmer_loading.dart' show ProductRowSkeleton;
+import '../../core/widgets/shimmer_loading.dart';
+import '../../l10n/l10n_context.dart';
 import '../bootstrap/app_ui_config.dart';
 import '../bootstrap/bootstrap_provider.dart';
-import '../bootstrap/store_branding.dart';
-import 'storefront_providers.dart';
+import '../settings/language_provider.dart';
+import 'catalog_repository.dart';
+import 'novacell_shop_product_card.dart';
 
-class HomeScreen extends ConsumerWidget {
+/// Home screen presenting only products, styled after the Novacell website Shop section.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  static const int _perPage = 20;
+
+  final _scrollController = ScrollController();
+  final _items = <JsonMap>[];
+
+  String? _orderby;
+  String _order = 'asc';
+  bool _orderOverridden = false;
+  late CatalogLayout _layout;
+
+  int _page = 1;
+  int _totalPages = 1;
+  bool _initialLoading = true;
+  bool _loadingMore = false;
+  Object? _error;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _layout = ref.read(appUiConfigProvider).catalogForScreen('home').layout;
+    _scrollController.addListener(_onScroll);
+    _loadFirstPage();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients || _loadingMore || _initialLoading) {
+      return;
+    }
+    if (_page >= _totalPages) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
+      _loadNextPage();
+    }
+  }
+
+  String? get _effectiveOrder {
+    if (_orderby == null && !_orderOverridden) return null;
+    return _order;
+  }
+
+  Future<void> _loadFirstPage() async {
+    final modules = ref.read(bootstrapProvider).valueOrNull?.modules ?? {};
+    if (modules['products'] == false) {
+      if (!mounted) return;
+      setState(() {
+        _items.clear();
+        _initialLoading = false;
+        _loadingMore = false;
+        _error = null;
+      });
+      return;
+    }
+
+    final generation = ++_generation;
+    setState(() {
+      _initialLoading = true;
+      _loadingMore = false;
+      _error = null;
+      _items.clear();
+      _page = 1;
+    });
+
+    try {
+      final result = await ref
+          .read(catalogRepositoryProvider)
+          .productsPage(
+            page: 1,
+            perPage: _perPage,
+            orderby: _orderby,
+            order: _effectiveOrder,
+          );
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _items.addAll(result.items);
+        _totalPages = result.meta.totalPages <= 0 ? 1 : result.meta.totalPages;
+        _page = result.meta.page;
+        _initialLoading = false;
+      });
+    } catch (e) {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _error = e;
+        _initialLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadNextPage() async {
+    if (_page >= _totalPages) return;
+    final generation = _generation;
+    setState(() => _loadingMore = true);
+    try {
+      final next = _page + 1;
+      final result = await ref
+          .read(catalogRepositoryProvider)
+          .productsPage(
+            page: next,
+            perPage: _perPage,
+            orderby: _orderby,
+            order: _effectiveOrder,
+          );
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _items.addAll(result.items);
+        _totalPages = result.meta.totalPages <= 0
+            ? _page
+            : result.meta.totalPages;
+        _page = next;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _generation) return;
+      setState(() => _loadingMore = false);
+    }
+  }
+
+  void _onSortSelected(String? orderby) {
+    if (_orderby == orderby) return;
+    setState(() {
+      _orderby = orderby;
+      _orderOverridden = orderby != null;
+      if (orderby == 'date' ||
+          orderby == 'popularity' ||
+          orderby == 'rating') {
+        _order = 'desc';
+      } else {
+        _order = 'asc';
+      }
+    });
+    _loadFirstPage();
+  }
+
+  void _toggleOrderDirection() {
+    setState(() {
+      _orderOverridden = true;
+      _order = _order == 'asc' ? 'desc' : 'asc';
+    });
+    _loadFirstPage();
+  }
+
+  void _setLayout(CatalogLayout layout) {
+    if (_layout == layout) return;
+    setState(() => _layout = layout);
+  }
+
+  int _columnsForWidth(double width) {
+    if (width >= 1200) return 4;
+    if (width >= 900) return 3;
+    if (width >= 600) return 2;
+    return 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<int>(languageProvider.select((v) => v.revision), (prev, next) {
+      if (prev != next) {
+        _loadFirstPage();
+      }
+    });
     final name = ref.watch(storeNameProvider);
-    final tagline = ref.watch(storeTaglineProvider);
-    final showDevInfo = ref.watch(showDevStoreInfoProvider);
-    final homepageAsync = ref.watch(homepageProvider);
+    final modules = ref.watch(bootstrapProvider).valueOrNull?.modules ?? {};
+    final productsDisabled = modules['products'] == false;
+    final cardConfig = ref.watch(appUiConfigProvider).productCard;
+    final width = MediaQuery.sizeOf(context).width;
+    final columns = _columnsForWidth(width);
 
     return AppScaffold(
       title: name,
-
-      body: homepageAsync.when(
-        loading: () => ProductRowSkeleton(),
-        error: (e, _) => ErrorView(
-          message: e.toString(),
-          onRetry: () => ref.invalidate(homepageProvider),
-        ),
-        data: (homepage) => RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(homepageProvider);
-            ref.invalidate(homepageBestSellersProvider);
-            ref.invalidate(homepageNewArrivalsProvider);
-            await ref.read(bootstrapProvider.notifier).refresh();
-            await ref.read(homepageProvider.future);
-          },
-          child: _HomepageBody(
-            homepage: homepage,
-            name: name,
-            tagline: tagline,
-            showDevInfo: showDevInfo,
-          ),
-        ),
-      ),
+      body: productsDisabled
+          ? EmptyStateView(
+              title: context.l10n.noProductsAvailable,
+              icon: Icons.storefront_outlined,
+            )
+          : RefreshIndicator(
+              onRefresh: _loadFirstPage,
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _ShopOrderingBar(
+                      orderby: _orderby,
+                      order: _order,
+                      layout: _layout,
+                      onSortSelected: _onSortSelected,
+                      onToggleOrder: _toggleOrderDirection,
+                      onLayoutChanged: _setLayout,
+                    ),
+                  ),
+                  if (_initialLoading)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      sliver: SliverToBoxAdapter(
+                        child: _ShopLoadingSkeleton(
+                          layout: _layout,
+                          columns: columns,
+                        ),
+                      ),
+                    )
+                  else if (_error != null)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _error is StoreFuseApiException
+                          ? ErrorView.fromException(
+                              _error! as StoreFuseApiException,
+                              onRetry: _loadFirstPage,
+                            )
+                          : ErrorView(
+                              message: _error.toString(),
+                              onRetry: _loadFirstPage,
+                            ),
+                    )
+                  else if (_items.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyStateView(
+                        title: context.l10n.noProductsAvailable,
+                        icon: Icons.storefront_outlined,
+                      ),
+                    )
+                  else if (_layout == CatalogLayout.list)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      sliver: SliverList.separated(
+                        itemCount: _items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 14),
+                        itemBuilder: (_, index) => NovacellShopProductCard(
+                          product: _items[index],
+                          cardConfig: cardConfig,
+                          layout: CatalogLayout.list,
+                        ),
+                      ),
+                    )
+                  else if (columns == 1)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      sliver: SliverList.separated(
+                        itemCount: _items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 16),
+                        itemBuilder: (_, index) => NovacellShopProductCard(
+                          product: _items[index],
+                          cardConfig: cardConfig,
+                          layout: CatalogLayout.grid,
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      sliver: SliverList.separated(
+                        itemCount: (_items.length / columns).ceil(),
+                        separatorBuilder: (_, _) => const SizedBox(height: 16),
+                        itemBuilder: (_, rowIndex) {
+                          final start = rowIndex * columns;
+                          return IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (var c = 0; c < columns; c++) ...[
+                                  if (c > 0) const SizedBox(width: 16),
+                                  Expanded(
+                                    child: start + c < _items.length
+                                        ? NovacellShopProductCard(
+                                            product: _items[start + c],
+                                            cardConfig: cardConfig,
+                                            layout: CatalogLayout.grid,
+                                            stretchHeight: true,
+                                          )
+                                        : const SizedBox.shrink(),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  if (_loadingMore)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    ),
+                ],
+              ),
+            ),
     );
   }
 }
 
-class _HomepageBody extends ConsumerWidget {
-  const _HomepageBody({
-    required this.homepage,
-    required this.name,
-    required this.tagline,
-    required this.showDevInfo,
+class _ShopOrderingBar extends StatelessWidget {
+  const _ShopOrderingBar({
+    required this.orderby,
+    required this.order,
+    required this.layout,
+    required this.onSortSelected,
+    required this.onToggleOrder,
+    required this.onLayoutChanged,
   });
 
-  final JsonMap homepage;
-  final String name;
-  final String? tagline;
-  final bool showDevInfo;
+  final String? orderby;
+  final String order;
+  final CatalogLayout layout;
+  final ValueChanged<String?> onSortSelected;
+  final VoidCallback onToggleOrder;
+  final ValueChanged<CatalogLayout> onLayoutChanged;
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final merch = ref.watch(homepageMerchandisingProvider);
-    final announcement = merch.announcement;
-    final hero = merch.hero;
-    final featured = asJsonList(homepage['featured_categories']);
-    final promo = merch.promo;
-    final bestHeading = merch.bestSellersHeading ?? context.l10n.bestSellers;
-    final newHeading = merch.newArrivalsHeading ?? context.l10n.newArrivals;
-    final ui = ref.watch(appUiConfigProvider);
-    final layoutMeta = asJsonMap(homepage['layout']);
-    var sectionOrder = ui.homeSectionOrder;
-    final orderFromApi = asStringList(layoutMeta?['section_order']);
-    if (orderFromApi.isNotEmpty) {
-      sectionOrder = orderFromApi;
+  static const _sentinelDefault = '__default__';
+
+  String _sortLabel(BuildContext context, String? value) {
+    final l10n = context.l10n;
+    switch (value) {
+      case 'title':
+        return l10n.name;
+      case 'price':
+        return l10n.price;
+      case 'date':
+        return l10n.date;
+      case 'popularity':
+        return l10n.popularity;
+      case 'rating':
+        return l10n.rating;
+      default:
+        return l10n.defaultOption;
     }
-    final hidden = Set<String>.from(ui.homeHiddenSections);
-    for (final id in asStringList(
-      layoutMeta?['hide_sections'] ?? layoutMeta?['hidden'],
-    )) {
-      hidden.add(id);
-    }
-
-    final sections = _homeSectionWidgets(
-      context: context,
-      ref: ref,
-      announcement: announcement,
-      hero: hero,
-      featured: featured,
-      promo: promo,
-      merch: merch,
-      name: name,
-      tagline: tagline,
-      bestHeading: bestHeading,
-      newHeading: newHeading,
-    );
-
-    final children = <Widget>[];
-    for (final id in sectionOrder) {
-      if (hidden.contains(id)) continue;
-      children.addAll(sections[id] ?? []);
-    }
-    final hasVisibleProductSection = sectionOrder.any(
-      (id) =>
-          (id == 'best_sellers' || id == 'new_arrivals') &&
-          !hidden.contains(id),
-    );
-
-    return ListView(
-      physics: AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      children: [
-        ...children,
-        if (hasVisibleProductSection)
-          _EmptyCatalogHint(
-            bestProvider: homepageBestSellersProvider,
-            newProvider: homepageNewArrivalsProvider,
-          ),
-        if (showDevInfo) ...[
-          SizedBox(height: 24),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Builder(
-              builder: (context) {
-                final bootstrap = ref.watch(bootstrapProvider).valueOrNull;
-                if (bootstrap?.statusData == null) {
-                  return Text(
-                    'Dev flavor - Bridge debug hidden when APP_FLAVOR=prod.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  );
-                }
-                return Text(
-                  'Bridge ${bootstrap!.statusData!['version']} · '
-                  'Checkout: ${bootstrap.headlessCheckout ? 'headless' : 'redirect'}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                );
-              },
-            ),
-          ),
-        ],
-        SizedBox(height: 24),
-      ],
-    );
   }
 
-  Map<String, List<Widget>> _homeSectionWidgets({
-    required BuildContext context,
-    required WidgetRef ref,
-    required JsonMap? announcement,
-    required JsonMap hero,
-    required List<JsonMap> featured,
-    required JsonMap? promo,
-    required HomepageMerchandising merch,
-    required String name,
-    required String? tagline,
-    required String bestHeading,
-    required String newHeading,
-  }) {
-    final heroImage = _heroImageUrl(hero);
-    return {
-      'announcement_bar': [
-        if (announcement?['enabled'] == true &&
-            (announcement?['text']?.toString().isNotEmpty ?? false))
-          Material(
-            color: parseStoreSeedColor(announcement?['bg_color']?.toString()),
-            child: InkWell(
-              onTap: announcement?['link']?.toString().isNotEmpty == true
-                  ? () => _openHref(context, announcement?['link']?.toString())
-                  : null,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Text(
-                  announcement!['text'].toString(),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: Colors.white),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          ),
-      ],
-      'hero': [
-        Container(
-          margin: const EdgeInsets.all(16),
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x08000000),
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (hero['badge_text']?.toString().isNotEmpty == true)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF5D9E51).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      hero['badge_text'].toString(),
-                      style: const TextStyle(
-                        color: Color(0xFF5D9E51),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
-              Text(
-                hero['headline']?.toString() ??
-                    context.l10n.welcomeToStore(name),
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              if (hero['headline_highlight']?.toString().isNotEmpty == true)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    hero['headline_highlight'].toString(),
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: const Color(0xFF5D9E51),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              if (hero['subheadline']?.toString().isNotEmpty == true)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    hero['subheadline'].toString(),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: const Color(0xFF64748B),
-                    ),
-                  ),
-                ),
-              if (tagline != null && tagline.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    tagline,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: const Color(0xFF64748B),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  FilledButton(
-                    onPressed: () => _openHref(
-                      context,
-                      hero['cta_primary_href']?.toString(),
-                    ),
-                    child: Text(
-                      hero['cta_primary_label']?.toString() ??
-                          context.l10n.shopProducts,
-                    ),
-                  ),
-                  if (hero['cta_secondary_label']?.toString().isNotEmpty ??
-                      false)
-                    OutlinedButton(
-                      onPressed: () => _openHref(
-                        context,
-                        hero['cta_secondary_href']?.toString(),
-                      ),
-                      child: Text(hero['cta_secondary_label'].toString()),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        if (heroImage != null)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: CachedNetworkImage(
-                  imageUrl: heroImage,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-          ),
-        for (final field in ['rating_text', 'shipping_text'])
-          if (hero[field]?.toString().isNotEmpty == true)
-            ListTile(
-              leading: Icon(
-                field == 'rating_text'
-                    ? Icons.star_outline
-                    : Icons.local_shipping_outlined,
-              ),
-              title: Text(hero[field].toString()),
-            ),
-      ],
-      'featured_categories': [
-        if (featured.isNotEmpty) ...[
-          SizedBox(height: 16),
-          SizedBox(
-            height: 120,
-            child: ListView.separated(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: featured.length,
-              separatorBuilder: (_, _) => SizedBox(width: 12),
-              itemBuilder: (context, i) {
-                final cat = featured[i];
-                final slug = cat['slug']?.toString();
-                return InkWell(
-                  onTap: slug == null
-                      ? null
-                      : () => context.push('/categories/$slug'),
-                  child: SizedBox(
-                    width: 100,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final controlBg = isDark ? theme.colorScheme.surface : Colors.white;
+    final mutedBg = isDark
+        ? theme.colorScheme.surfaceContainerLow
+        : const Color(0xFFFBFAF9);
+    final borderColor = isDark
+        ? theme.colorScheme.outlineVariant
+        : const Color(0xFFDBDBDB);
+    final textColor = isDark
+        ? theme.colorScheme.onSurface
+        : const Color(0xFF333333);
+    final mutedIconColor = isDark
+        ? theme.colorScheme.onSurfaceVariant
+        : const Color(0xFF94A3B8);
+    final l10n = context.l10n;
+
+    final sortChoices = <(String?, String)>[
+      (null, l10n.defaultOption),
+      ('title', l10n.name),
+      ('price', l10n.price),
+      ('date', l10n.date),
+      ('popularity', l10n.popularity),
+      ('rating', l10n.rating),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: PopupMenuButton<String>(
+              initialValue: orderby ?? _sentinelDefault,
+              onSelected: (value) =>
+                  onSortSelected(value == _sentinelDefault ? null : value),
+              itemBuilder: (ctx) => [
+                for (final choice in sortChoices)
+                  PopupMenuItem<String>(
+                    value: choice.$1 ?? _sentinelDefault,
+                    child: Row(
                       children: [
                         Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: cat['image_url'] != null
-                                ? CachedNetworkImage(
-                                    imageUrl: cat['image_url'].toString(),
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                  )
-                                : ColoredBox(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.surfaceContainerHighest,
-                                    child: Icon(Icons.category),
-                                  ),
+                          child: Text(
+                            l10n.sortByValue(choice.$2),
+                            style: TextStyle(
+                              fontWeight: choice.$1 == orderby
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
                           ),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          cat['label']?.toString() ?? '',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelSmall,
+                        if (choice.$1 == orderby)
+                          Icon(
+                            Icons.check,
+                            size: 16,
+                            color: theme.colorScheme.primary,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 40),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: controlBg,
+                    border: Border.all(color: borderColor),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            child: Text(
+                              l10n.sortByValue(_sortLabel(context, orderby)),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: textColor,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          width: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            border: BorderDirectional(
+                              start: BorderSide(color: borderColor),
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.keyboard_arrow_down,
+                            size: 18,
+                            color: textColor,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                );
-              },
-            ),
-          ),
-        ],
-      ],
-      'trust_items': [
-        for (final item in merch.trustItems)
-          if (item['enabled'] != false)
-            ListTile(
-              leading: Icon(Icons.verified_outlined),
-              title: Text(item['title']?.toString() ?? ''),
-              subtitle: Text(item['description']?.toString() ?? ''),
-            ),
-      ],
-      'best_sellers': [
-        _ProductRow(title: bestHeading, provider: homepageBestSellersProvider),
-      ],
-      'new_arrivals': [
-        _ProductRow(title: newHeading, provider: homepageNewArrivalsProvider),
-      ],
-      'promo_banner': [
-        if (promo?['enabled'] == true) ...[
-          SizedBox(height: 16),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Material(
-              color: parseStoreSeedColor(
-                promo?['bg_color']?.toString(),
-                fallback: Color(0xFF1e293b),
-              ),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (promo?['headline'] != null)
-                      Text(
-                        promo!['headline'].toString(),
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleMedium?.copyWith(color: Colors.white),
-                      ),
-                    if (promo?['body'] != null)
-                      Text(
-                        promo!['body'].toString(),
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                    if (asJsonMap(promo?['cta'])?['label'] != null) ...[
-                      SizedBox(height: 8),
-                      TextButton(
-                        onPressed: () => _openHref(
-                          context,
-                          asJsonMap(promo?['cta'])?['href']?.toString(),
-                        ),
-                        child: Text(
-                          asJsonMap(promo?['cta'])!['label'].toString(),
-                        ),
-                      ),
-                    ],
-                  ],
                 ),
               ),
             ),
           ),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: order == 'asc'
+                ? l10n.ascendingOrder
+                : l10n.descendingOrder,
+            child: InkWell(
+              onTap: onToggleOrder,
+              borderRadius: BorderRadius.circular(3),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: mutedBg,
+                  border: Border.all(color: borderColor),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: Icon(
+                  order == 'asc' ? Icons.arrow_upward : Icons.arrow_downward,
+                  size: 17,
+                  color: textColor,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            height: 40,
+            decoration: BoxDecoration(
+              border: Border.all(color: borderColor),
+              borderRadius: BorderRadius.circular(3),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ViewToggleCell(
+                  icon: Icons.grid_view,
+                  tooltip: l10n.viewAsGrid,
+                  active: layout == CatalogLayout.grid,
+                  activeBg: controlBg,
+                  inactiveBg: mutedBg,
+                  activeColor: textColor,
+                  inactiveColor: mutedIconColor,
+                  onTap: () => onLayoutChanged(CatalogLayout.grid),
+                ),
+                Container(width: 1, height: 38, color: borderColor),
+                _ViewToggleCell(
+                  icon: Icons.view_list,
+                  tooltip: l10n.viewAsList,
+                  active: layout == CatalogLayout.list,
+                  activeBg: controlBg,
+                  inactiveBg: mutedBg,
+                  activeColor: textColor,
+                  inactiveColor: mutedIconColor,
+                  onTap: () => onLayoutChanged(CatalogLayout.list),
+                ),
+              ],
+            ),
+          ),
         ],
-      ],
-    };
-  }
-
-  String? _heroImageUrl(JsonMap hero) {
-    final image = asJsonMap(hero['image']);
-    return imageUrl(image) ?? image?['url']?.toString();
-  }
-
-  void _openHref(BuildContext context, String? href) {
-    final path = href != null ? storeHrefToRoute(href) : null;
-    if (path != null) {
-      if (path == '/home') {
-        context.go(path);
-      } else {
-        context.push(path);
-      }
-    } else {
-      context.push('/products');
-    }
+      ),
+    );
   }
 }
 
-class _EmptyCatalogHint extends ConsumerWidget {
-  const _EmptyCatalogHint({
-    required this.bestProvider,
-    required this.newProvider,
+class _ViewToggleCell extends StatelessWidget {
+  const _ViewToggleCell({
+    required this.icon,
+    required this.tooltip,
+    required this.active,
+    required this.activeBg,
+    required this.inactiveBg,
+    required this.activeColor,
+    required this.inactiveColor,
+    required this.onTap,
   });
 
-  final FutureProvider<List<JsonMap>> bestProvider;
-  final FutureProvider<List<JsonMap>> newProvider;
+  final IconData icon;
+  final String tooltip;
+  final bool active;
+  final Color activeBg;
+  final Color inactiveBg;
+  final Color activeColor;
+  final Color inactiveColor;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final best = ref.watch(bestProvider).valueOrNull;
-    final newest = ref.watch(newProvider).valueOrNull;
-    if (best == null || newest == null) return SizedBox.shrink();
-    if (best.isNotEmpty || newest.isNotEmpty) return SizedBox.shrink();
-    return Padding(
-      padding: EdgeInsets.all(16),
-      child: Card(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text(
-            context.l10n.noProductsAvailable,
-            style: Theme.of(context).textTheme.bodyMedium,
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: 39,
+          height: 38,
+          color: active ? activeBg : inactiveBg,
+          child: Icon(
+            icon,
+            size: 18,
+            color: active ? activeColor : inactiveColor,
           ),
         ),
       ),
@@ -494,57 +576,66 @@ class _EmptyCatalogHint extends ConsumerWidget {
   }
 }
 
-class _ProductRow extends ConsumerWidget {
-  const _ProductRow({required this.title, required this.provider});
+class _ShopLoadingSkeleton extends StatelessWidget {
+  const _ShopLoadingSkeleton({
+    required this.layout,
+    required this.columns,
+  });
 
-  final String title;
-  final FutureProvider<List<JsonMap>> provider;
+  final CatalogLayout layout;
+  final int columns;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cardConfig = ref.watch(appUiConfigProvider).productCard;
-    final productsAsync = ref.watch(provider);
-    return productsAsync.when(
-      loading: () => SizedBox.shrink(),
-      error: (_, _) => ListTile(
-        title: Text(context.l10n.loadSectionFailed(title)),
-        trailing: IconButton(
-          tooltip: context.l10n.retry,
-          icon: Icon(Icons.refresh),
-          onPressed: () => ref.invalidate(provider),
-        ),
-      ),
-      data: (products) {
-        if (products.isEmpty) return SizedBox.shrink();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 24, 16, 8),
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            SizedBox(
-              height: 220 + 80 * MediaQuery.textScalerOf(context).scale(1),
-              child: ListView.separated(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                itemCount: products.length,
-                separatorBuilder: (_, _) => SizedBox(width: 12),
-                itemBuilder: (_, i) => SizedBox(
-                  width: 160,
-                  child: ProductCard(
-                    product: products[i],
-                    cardConfig: cardConfig,
-                  ),
-                ),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surfaceContainerHighest;
+
+    Widget cardSkeleton() {
+      if (layout == CatalogLayout.list) {
+        return Container(
+          height: 120,
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(4),
+          ),
         );
-      },
+      }
+      return Container(
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: ColoredBox(color: surface),
+            ),
+            const SizedBox(height: 112),
+          ],
+        ),
+      );
+    }
+
+    return ShimmerLoading(
+      child: Column(
+        children: [
+          for (var i = 0; i < 4; i++) ...[
+            if (i > 0) const SizedBox(height: 16),
+            if (layout == CatalogLayout.list || columns == 1)
+              cardSkeleton()
+            else
+              Row(
+                children: [
+                  for (var c = 0; c < columns; c++) ...[
+                    if (c > 0) const SizedBox(width: 16),
+                    Expanded(child: cardSkeleton()),
+                  ],
+                ],
+              ),
+          ],
+        ],
+      ),
     );
   }
 }

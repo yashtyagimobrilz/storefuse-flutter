@@ -480,5 +480,21 @@
         "type": "String"
       }
     }
-  }
+  },
+  "details": "Details",
+  "selectOptions": "Select options",
+  "name": "Name",
+  "date": "Date",
+  "sortByValue": "Sort by {value}",
+  "@sortByValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ascendingOrder": "Ascending order",
+  "descendingOrder": "Descending order",
+  "viewAsGrid": "View as grid",
+  "viewAsList": "View as list"
 }

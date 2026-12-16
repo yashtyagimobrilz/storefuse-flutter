@@ -26,14 +26,16 @@ String priceFormatted(JsonMap? price) {
   if (price == null) return '';
   final formatted = price['formatted'];
   if (formatted is String) {
-    return _decodeHtmlEntities(formatted);
+    return decodeHtmlEntities(formatted);
   }
   final raw = price['raw'];
   if (raw is num) return raw.toString();
   return '';
 }
 
-String _decodeHtmlEntities(String input) {
+/// Decodes numeric and common named HTML entities in WooCommerce text/prices.
+String decodeHtmlEntities(String input) {
+  if (!input.contains('&')) return input;
   return input
       .replaceAllMapped(RegExp(r'&#(x[0-9a-fA-F]+|[0-9]+);'), (m) {
         final value = m[1]!;
@@ -47,8 +49,30 @@ String _decodeHtmlEntities(String input) {
       .replaceAll('&euro;', '€')
       .replaceAll('&pound;', '£')
       .replaceAll('&yen;', '¥')
-      .replaceAll('&#8377;', '₹')
       .replaceAll('&nbsp;', ' ')
+      .replaceAll('&ndash;', '–')
+      .replaceAll('&mdash;', '—')
+      .replaceAll('&lsquo;', '‘')
+      .replaceAll('&rsquo;', '’')
+      .replaceAll('&ldquo;', '“')
+      .replaceAll('&rdquo;', '”')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&apos;', "'")
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&agrave;', 'à')
+      .replaceAll('&egrave;', 'è')
+      .replaceAll('&eacute;', 'é')
+      .replaceAll('&igrave;', 'ì')
+      .replaceAll('&ograve;', 'ò')
+      .replaceAll('&ugrave;', 'ù')
+      .replaceAll('&auml;', 'ä')
+      .replaceAll('&ouml;', 'ö')
+      .replaceAll('&uuml;', 'ü')
+      .replaceAll('&Auml;', 'Ä')
+      .replaceAll('&Ouml;', 'Ö')
+      .replaceAll('&Uuml;', 'Ü')
+      .replaceAll('&szlig;', 'ß')
       .replaceAll('&amp;', '&');
 }
 

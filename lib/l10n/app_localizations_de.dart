@@ -1064,4 +1064,33 @@ class AppLocalizationsDe extends AppLocalizations {
   String downloadsRemaining(String value) {
     return 'Verbleibend: $value';
   }
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get selectOptions => 'Optionen wählen';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get date => 'Datum';
+
+  @override
+  String sortByValue(String value) {
+    return 'Sortieren nach $value';
+  }
+
+  @override
+  String get ascendingOrder => 'Aufsteigend sortieren';
+
+  @override
+  String get descendingOrder => 'Absteigend sortieren';
+
+  @override
+  String get viewAsGrid => 'Rasteransicht';
+
+  @override
+  String get viewAsList => 'Listenansicht';
 }

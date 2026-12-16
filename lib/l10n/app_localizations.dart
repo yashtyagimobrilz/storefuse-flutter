@@ -2004,6 +2004,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remaining: {value}'**
   String downloadsRemaining(String value);
+
+  /// No description provided for @details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get details;
+
+  /// No description provided for @selectOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Select options'**
+  String get selectOptions;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @date.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get date;
+
+  /// No description provided for @sortByValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by {value}'**
+  String sortByValue(String value);
+
+  /// No description provided for @ascendingOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Ascending order'**
+  String get ascendingOrder;
+
+  /// No description provided for @descendingOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Descending order'**
+  String get descendingOrder;
+
+  /// No description provided for @viewAsGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'View as grid'**
+  String get viewAsGrid;
+
+  /// No description provided for @viewAsList.
+  ///
+  /// In en, this message translates to:
+  /// **'View as list'**
+  String get viewAsList;
 }
 
 class _AppLocalizationsDelegate

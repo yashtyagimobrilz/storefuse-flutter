@@ -316,5 +316,14 @@
   "carrierValue": "شركة الشحن: {value}",
   "originalPrice": "السعر الأصلي {value}",
   "accountValue": "الحساب: {value}",
-  "downloadsRemaining": "المتبقي: {value}"
+  "downloadsRemaining": "المتبقي: {value}",
+  "details": "التفاصيل",
+  "selectOptions": "تحديد الخيارات",
+  "name": "الاسم",
+  "date": "التاريخ",
+  "sortByValue": "الترتيب حسب {value}",
+  "ascendingOrder": "ترتيب تصاعدي",
+  "descendingOrder": "ترتيب تنازلي",
+  "viewAsGrid": "عرض كشبكة",
+  "viewAsList": "عرض كقائمة"
 }

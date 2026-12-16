@@ -316,5 +316,14 @@
   "carrierValue": "Corriere: {value}",
   "originalPrice": "Prezzo originale {value}",
   "accountValue": "Account: {value}",
-  "downloadsRemaining": "Rimanenti: {value}"
+  "downloadsRemaining": "Rimanenti: {value}",
+  "details": "Dettagli",
+  "selectOptions": "Scegli opzioni",
+  "name": "Nome",
+  "date": "Data",
+  "sortByValue": "Ordina per {value}",
+  "ascendingOrder": "Ordine crescente",
+  "descendingOrder": "Ordine decrescente",
+  "viewAsGrid": "Vedi come griglia",
+  "viewAsList": "Vedi come lista"
 }

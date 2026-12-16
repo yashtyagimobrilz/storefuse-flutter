@@ -316,5 +316,14 @@
   "carrierValue": "Versanddienstleister: {value}",
   "originalPrice": "Ursprünglicher Preis {value}",
   "accountValue": "Konto: {value}",
-  "downloadsRemaining": "Verbleibend: {value}"
+  "downloadsRemaining": "Verbleibend: {value}",
+  "details": "Details",
+  "selectOptions": "Optionen wählen",
+  "name": "Name",
+  "date": "Datum",
+  "sortByValue": "Sortieren nach {value}",
+  "ascendingOrder": "Aufsteigend sortieren",
+  "descendingOrder": "Absteigend sortieren",
+  "viewAsGrid": "Rasteransicht",
+  "viewAsList": "Listenansicht"
 }

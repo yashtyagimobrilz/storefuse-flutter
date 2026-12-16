@@ -1058,4 +1058,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String downloadsRemaining(String value) {
     return 'المتبقي: $value';
   }
+
+  @override
+  String get details => 'التفاصيل';
+
+  @override
+  String get selectOptions => 'تحديد الخيارات';
+
+  @override
+  String get name => 'الاسم';
+
+  @override
+  String get date => 'التاريخ';
+
+  @override
+  String sortByValue(String value) {
+    return 'الترتيب حسب $value';
+  }
+
+  @override
+  String get ascendingOrder => 'ترتيب تصاعدي';
+
+  @override
+  String get descendingOrder => 'ترتيب تنازلي';
+
+  @override
+  String get viewAsGrid => 'عرض كشبكة';
+
+  @override
+  String get viewAsList => 'عرض كقائمة';
 }

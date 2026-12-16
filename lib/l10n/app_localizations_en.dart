@@ -1057,4 +1057,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String downloadsRemaining(String value) {
     return 'Remaining: $value';
   }
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get selectOptions => 'Select options';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get date => 'Date';
+
+  @override
+  String sortByValue(String value) {
+    return 'Sort by $value';
+  }
+
+  @override
+  String get ascendingOrder => 'Ascending order';
+
+  @override
+  String get descendingOrder => 'Descending order';
+
+  @override
+  String get viewAsGrid => 'View as grid';
+
+  @override
+  String get viewAsList => 'View as list';
 }

@@ -5,6 +5,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:storefuse_app/core/api/api_exception.dart';
+import 'package:storefuse_app/core/models/json_helpers.dart';
+import 'package:storefuse_app/core/models/paginated_result.dart';
 import 'package:storefuse_app/core/widgets/app_scaffold.dart';
 import 'package:storefuse_app/core/widgets/error_view.dart';
 import 'package:storefuse_app/core/widgets/order_status_badge.dart';
@@ -15,6 +17,7 @@ import 'package:storefuse_app/features/auth/login_screen.dart';
 import 'package:storefuse_app/features/auth/register_screen.dart';
 import 'package:storefuse_app/features/auth/reset_password_screen.dart';
 import 'package:storefuse_app/features/bootstrap/bootstrap_provider.dart';
+import 'package:storefuse_app/features/catalog/catalog_repository.dart';
 import 'package:storefuse_app/features/catalog/home_screen.dart';
 import 'package:storefuse_app/features/catalog/storefront_providers.dart';
 import 'package:storefuse_app/features/settings/language_provider.dart';
@@ -90,6 +93,28 @@ Widget _wrapWithApp({
       routerConfig: router,
     ),
   );
+}
+
+class _EmptyCatalogRepository extends CatalogRepository {
+  _EmptyCatalogRepository(super.ref);
+
+  @override
+  Future<PaginatedResult<JsonMap>> productsPage({
+    int page = 1,
+    int perPage = 20,
+    String? category,
+    String? orderby,
+    String? order,
+    num? minPrice,
+    num? maxPrice,
+    bool? onSale,
+    bool? featured,
+  }) async {
+    return PaginatedResult<JsonMap>(
+      items: const [],
+      meta: ListMeta(page: page, perPage: perPage, total: 0, totalPages: 1),
+    );
+  }
 }
 
 void main() {
@@ -355,7 +380,7 @@ void main() {
     );
   });
 
-  testWidgets('HomeScreen preserves localized welcome, headings, and subheadline', (
+  testWidgets('HomeScreen displays localized Shop controls and empty product state only', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -363,27 +388,19 @@ void main() {
         locale: const Locale('de'),
         overrides: [
           navigationProvider.overrideWith((ref) async => {}),
-          homepageProvider.overrideWith(
-            (ref) async => {
-              'hero': {
-                'badge_text': 'Featured',
-                'subheadline': 'Trusted cellular nutrition',
-              },
-            },
+          catalogRepositoryProvider.overrideWith(
+            (ref) => _EmptyCatalogRepository(ref),
           ),
-          homepageBestSellersProvider.overrideWith((ref) async => []),
-          homepageNewArrivalsProvider.overrideWith((ref) async => []),
         ],
         child: const HomeScreen(),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Featured'), findsOneWidget);
-    expect(find.text('Willkommen bei Novacell'), findsOneWidget);
-    expect(find.text('Trusted cellular nutrition'), findsOneWidget);
-    expect(find.text('Pure Wellness'), findsOneWidget);
-    expect(find.text('Produkte ansehen'), findsOneWidget);
+    expect(find.text('Willkommen bei Novacell'), findsNothing);
+    expect(find.text('Pure Wellness'), findsNothing);
+    expect(find.text('Produkte ansehen'), findsNothing);
+    expect(find.text('Sortieren nach Standard'), findsOneWidget);
     expect(find.text('Derzeit sind keine Produkte verfügbar.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
