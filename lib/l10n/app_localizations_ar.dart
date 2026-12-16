@@ -1202,4 +1202,22 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get homeNovacellIntro =>
       'تأسست شركة Novacell Biotech Company Srl لدراسة وتطوير العلاجات التكاملية في مجالات الأورام والأمراض التنكسية العصبية ومكافحة الشيخوخة والوقاية والعافية. وبالتعاون مع معاهد أبحاث رائدة والدكتور بيير ماريو بيافا، تبتكر Novacell مكملات غذائية ومستحضرات عناية جلدية متطورة.';
+
+  @override
+  String get cartItemsLabel => 'العناصر';
+
+  @override
+  String pieceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قطعة',
+      many: '$count قطعة',
+      few: '$count قطع',
+      two: 'قطعتان',
+      one: 'قطعة واحدة',
+      zero: '0 قطعة',
+    );
+    return '$_temp0';
+  }
 }

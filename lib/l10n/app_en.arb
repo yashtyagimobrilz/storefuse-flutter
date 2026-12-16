@@ -531,5 +531,14 @@
   "contactDistributorsTitle": "Distributors",
   "contactDistributorsItalyNote": "Italy (Cell Integrity Brain & Age): Arnica Ingross Srl — Via Klagenfurt 64, 38121 Trento (TN), Tel. +39 0461 950883, info@arnica.it",
   "contactDistributorsOtherNote": "Other product lines & international: Novacell Biotech Company Srl — Via Mauro Macchi 27, 20124 Milan, Tel. +39 02 4775 0809, info@novacell.com",
-  "homeNovacellIntro": "Novacell Biotech Company Srl was established to study and develop integrative treatments in oncology, neurodegeneration, anti-aging, prevention, and wellness. Guided by Dr. Pier Mario Biava's research with leading institutes, Novacell formulates cellular regeneration supplements and dermocosmetics."
+  "homeNovacellIntro": "Novacell Biotech Company Srl was established to study and develop integrative treatments in oncology, neurodegeneration, anti-aging, prevention, and wellness. Guided by Dr. Pier Mario Biava's research with leading institutes, Novacell formulates cellular regeneration supplements and dermocosmetics.",
+  "cartItemsLabel": "Items",
+  "pieceCount": "{count, plural, =0{0 pieces} =1{1 piece} other{{count} pieces}}",
+  "@pieceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

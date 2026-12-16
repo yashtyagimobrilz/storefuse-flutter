@@ -2268,6 +2268,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Novacell Biotech Company Srl was established to study and develop integrative treatments in oncology, neurodegeneration, anti-aging, prevention, and wellness. Guided by Dr. Pier Mario Biava\'s research with leading institutes, Novacell formulates cellular regeneration supplements and dermocosmetics.'**
   String get homeNovacellIntro;
+
+  /// No description provided for @cartItemsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get cartItemsLabel;
+
+  /// No description provided for @pieceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{0 pieces} =1{1 piece} other{{count} pieces}}'**
+  String pieceCount(int count);
 }
 
 class _AppLocalizationsDelegate

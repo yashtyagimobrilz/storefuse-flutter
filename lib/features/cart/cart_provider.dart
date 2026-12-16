@@ -13,7 +13,17 @@ class CartState {
   final bool loading;
   final StoreFuseApiException? error;
 
-  int get itemCount => parseInt(data?['item_count']);
+  int get itemCount {
+    final rawItems = data?['items'];
+    if (rawItems is List) {
+      var total = 0;
+      for (final item in asJsonList(rawItems)) {
+        total += parseInt(item['quantity'], fallback: 1);
+      }
+      return total;
+    }
+    return parseInt(data?['item_count']);
+  }
 
   CartState copyWith({
     JsonMap? data,
@@ -31,8 +41,10 @@ class CartState {
 class CartNotifier extends Notifier<CartState> {
   @override
   CartState build() {
-    final bootstrap = ref.watch(bootstrapProvider).valueOrNull;
-    return CartState(data: bootstrap?.cartData);
+    final bootstrapCart = ref.watch(
+      bootstrapProvider.select((s) => s.valueOrNull?.cartData),
+    );
+    return CartState(data: bootstrapCart);
   }
 
   Future<StoreFuseApiClient> _client() async {
@@ -65,6 +77,30 @@ class CartNotifier extends Notifier<CartState> {
     }
   }
 
+  JsonMap? _findMatchingLine({
+    required int productId,
+    int? variationId,
+  }) {
+    final requestedVariation = (variationId == null || variationId == 0)
+        ? null
+        : variationId;
+    for (final line in asJsonList(state.data?['items'])) {
+      final nestedProduct = asJsonMap(line['product']);
+      final lineProductId = parseInt(
+        line['product_id'] ?? nestedProduct?['id'],
+      );
+      final rawVariation = parseInt(line['variation_id']);
+      final lineVariation = rawVariation == 0 ? null : rawVariation;
+      final key = line['key']?.toString() ?? '';
+      if (key.isNotEmpty &&
+          lineProductId == productId &&
+          lineVariation == requestedVariation) {
+        return line;
+      }
+    }
+    return null;
+  }
+
   Future<void> addProduct({
     required int productId,
     int quantity = 1,
@@ -72,9 +108,22 @@ class CartNotifier extends Notifier<CartState> {
   }) async {
     state = state.copyWith(loading: true, error: null);
     try {
+      final existing = _findMatchingLine(
+        productId: productId,
+        variationId: variationId,
+      );
       final cart = await _withNonceRecovery((client) async {
         if (client.nonces.wcNonce == null) {
           await client.bootstrapNonces();
+        }
+        if (existing != null) {
+          final key = existing['key'].toString();
+          final existingQty = parseInt(existing['quantity'], fallback: 1);
+          return (await client.cartUpdate({
+            'cart_item_key': key,
+            'key': key,
+            'quantity': existingQty + quantity,
+          })).data;
         }
         final body = <String, dynamic>{
           'product_id': productId,
@@ -93,13 +142,16 @@ class CartNotifier extends Notifier<CartState> {
   Future<void> updateLine({required String key, required int quantity}) async {
     state = state.copyWith(loading: true, error: null);
     try {
-      final cart = await _withNonceRecovery(
-        (client) async => (await client.cartUpdate({
+      final cart = await _withNonceRecovery((client) async {
+        if (client.nonces.wcNonce == null) {
+          await client.bootstrapNonces();
+        }
+        return (await client.cartUpdate({
           'cart_item_key': key,
           'key': key,
           'quantity': quantity,
-        })).data,
-      );
+        })).data;
+      });
       state = CartState(data: cart);
     } on StoreFuseApiException catch (e) {
       state = state.copyWith(loading: false, error: e);

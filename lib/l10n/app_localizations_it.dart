@@ -1205,4 +1205,19 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get homeNovacellIntro =>
       'Novacell Biotech Company Srl è nata per studiare e sviluppare trattamenti integrativi nell’ambito dell’oncologia, della neurodegenerazione, dell’antiaging e in generale per la prevenzione e il benessere. In collaborazione con istituti internazionali e il Dott. Pier Mario Biava, Novacell sviluppa integratori e dermocosmetici all’avanguardia.';
+
+  @override
+  String get cartItemsLabel => 'Articoli';
+
+  @override
+  String pieceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pezzi',
+      one: '1 pezzo',
+      zero: '0 pezzi',
+    );
+    return '$_temp0';
+  }
 }
