@@ -1,8 +1,17 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:storefuse_app/config/env.dart';
+import 'package:storefuse_app/core/api/storefuse_client.dart';
+import 'package:storefuse_app/core/cache/memory_cache.dart';
+import 'package:storefuse_app/core/providers/providers.dart';
+import 'package:storefuse_app/core/session/nonce_store.dart';
 import 'package:storefuse_app/core/widgets/app_scaffold.dart';
 import 'package:storefuse_app/features/bootstrap/bootstrap_provider.dart';
 import 'package:storefuse_app/features/catalog/storefront_providers.dart';
@@ -10,6 +19,134 @@ import 'package:storefuse_app/features/settings/about_screen.dart';
 import 'package:storefuse_app/features/settings/about_us_screen.dart';
 import 'package:storefuse_app/features/settings/contact_screen.dart';
 import 'package:storefuse_app/l10n/app_localizations.dart';
+
+class _FakeTransport implements HttpClientAdapter {
+  _FakeTransport(this.reply);
+  final ResponseBody Function(RequestOptions) reply;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => reply(options);
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Map<String, dynamic> _defaultContactFormEnvelope() => {
+  'schema': 'storefuse.contact_form.v1',
+  'api_version': '1.1.0',
+  'data': {
+    'id': 2055,
+    'slug': 'contact-form-italiano',
+    'title': 'Contact form Italiano',
+    'locale': 'it_IT',
+    'subscribers_only': false,
+    'submit_endpoint': '/storefuse/v1/contact-forms/2055/submit',
+    'fields': [
+      {
+        'type': 'text*',
+        'basetype': 'text',
+        'name': 'your-name',
+        'required': true,
+        'placeholder': '',
+        'default_value': '',
+        'values': [],
+        'raw_values': [],
+        'labels': [],
+        'options': [],
+      },
+      {
+        'type': 'email*',
+        'basetype': 'email',
+        'name': 'your-email',
+        'required': true,
+        'placeholder': '',
+        'default_value': '',
+        'values': [],
+        'raw_values': [],
+        'labels': [],
+        'options': [],
+      },
+      {
+        'type': 'text',
+        'basetype': 'text',
+        'name': 'your-subject',
+        'required': false,
+        'placeholder': '',
+        'default_value': '',
+        'values': [],
+        'raw_values': [],
+        'labels': [],
+        'options': [],
+      },
+      {
+        'type': 'textarea',
+        'basetype': 'textarea',
+        'name': 'your-message',
+        'required': false,
+        'placeholder': '',
+        'default_value': '',
+        'values': [],
+        'raw_values': [],
+        'labels': [],
+        'options': [],
+      },
+      {
+        'type': 'acceptance',
+        'basetype': 'acceptance',
+        'name': 'your-consent',
+        'required': false,
+        'placeholder': '',
+        'default_value': '',
+        'values': [],
+        'raw_values': [],
+        'labels': [],
+        'options': [],
+      },
+      {
+        'type': 'submit',
+        'basetype': 'submit',
+        'name': '',
+        'required': false,
+        'placeholder': '',
+        'default_value': 'Invia',
+        'values': ['Invia'],
+        'raw_values': ['Invia'],
+        'labels': ['Invia'],
+        'options': [],
+      },
+    ],
+    'messages': {
+      'mail_sent_ok': 'Messaggio inviato con successo. Grazie.',
+      'invalid_required': 'The field is required.',
+    },
+  },
+};
+
+StoreFuseApiClient _makeFakeClient(
+  ResponseBody Function(RequestOptions options) reply,
+) {
+  final dio = Dio()..httpClientAdapter = _FakeTransport(reply);
+  return StoreFuseApiClient(
+    env: AppEnv.fromDartDefines(),
+    nonces: NonceStore(),
+    cache: MemoryCache(),
+    dio: dio,
+  );
+}
+
+ResponseBody _jsonResponse(Map<String, dynamic> body, {int statusCode = 200}) {
+  return ResponseBody.fromString(
+    jsonEncode(body),
+    statusCode,
+    headers: {
+      Headers.contentTypeHeader: ['application/json'],
+    },
+  );
+}
 
 class _FakeBootstrapNotifier extends BootstrapNotifier {
   @override
@@ -57,6 +194,9 @@ Widget _wrapRouter({
     overrides: [
       bootstrapProvider.overrideWith(_FakeBootstrapNotifier.new),
       navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+      apiClientProvider.overrideWith((ref) async {
+        return _makeFakeClient((_) => _jsonResponse(_defaultContactFormEnvelope()));
+      }),
     ],
     child: MaterialApp.router(
       locale: locale,
@@ -313,21 +453,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('ContactScreen form validates fields and opens mailto to info@novacell.com', (
+  testWidgets('ContactScreen loads form via GET API, validates, and submits via POST API with static your-consent=1', (
     tester,
   ) async {
-    final launchedUris = <Uri>[];
+    final recordedRequests = <({String method, String path, dynamic data})>[];
+    final fakeClient = _makeFakeClient((options) {
+      recordedRequests.add((
+        method: options.method,
+        path: options.uri.path,
+        data: options.data,
+      ));
+      if (options.method == 'GET') {
+        return _jsonResponse(_defaultContactFormEnvelope());
+      }
+      return _jsonResponse({
+        'schema': 'storefuse.contact_form_submission.v1',
+        'api_version': '1.1.0',
+        'data': {
+          'contact_form_id': 2055,
+          'status': 'mail_sent',
+          'submitted': true,
+          'message': 'Messaggio inviato con successo. Grazie.',
+          'invalid_fields': [],
+          'demo_mode': false,
+        },
+      });
+    });
+
     final router = GoRouter(
       initialLocation: '/contact',
       routes: [
         GoRoute(
           path: '/contact',
-          builder: (_, _) => ContactScreen(
-            onLaunchUri: (uri) async {
-              launchedUris.add(uri);
-              return true;
-            },
-          ),
+          builder: (_, _) => const ContactScreen(),
         ),
       ],
     );
@@ -337,6 +495,7 @@ void main() {
         overrides: [
           bootstrapProvider.overrideWith(_FakeBootstrapNotifier.new),
           navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+          apiClientProvider.overrideWith((ref) async => fakeClient),
         ],
         child: MaterialApp.router(
           locale: const Locale('it'),
@@ -348,6 +507,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      recordedRequests.where((r) => r.method == 'GET'),
+      hasLength(1),
+    );
+    expect(
+      recordedRequests.first.path,
+      '/wp-json/storefuse/v1/contact-forms/2055',
+    );
+    expect(find.byKey(const ValueKey('contact_field_your-consent')), findsNothing);
+
     final sendButton = find.byKey(const ValueKey('contact_send_button'));
     await tester.scrollUntilVisible(
       sendButton,
@@ -356,28 +525,29 @@ void main() {
     );
     await tester.ensureVisible(sendButton);
     await tester.pumpAndSettle();
+    expect(find.text('Invia'), findsOneWidget);
+
     await tester.tap(sendButton);
     await tester.pumpAndSettle();
 
-    expect(launchedUris, isEmpty);
+    expect(recordedRequests.where((r) => r.method == 'POST'), isEmpty);
     expect(find.text('Il nome è obbligatorio'), findsOneWidget);
     expect(find.text("L'email è obbligatoria"), findsOneWidget);
-    expect(find.text('Il messaggio è obbligatorio'), findsOneWidget);
 
     await tester.enterText(
-      find.byKey(const ValueKey('contact_name_field')),
+      find.byKey(const ValueKey('contact_field_your-name')),
       'Mario Rossi',
     );
     await tester.enterText(
-      find.byKey(const ValueKey('contact_email_field')),
+      find.byKey(const ValueKey('contact_field_your-email')),
       'mario@example.com',
     );
     await tester.enterText(
-      find.byKey(const ValueKey('contact_subject_field')),
+      find.byKey(const ValueKey('contact_field_your-subject')),
       'Consulenza',
     );
     await tester.enterText(
-      find.byKey(const ValueKey('contact_message_field')),
+      find.byKey(const ValueKey('contact_field_your-message')),
       'Vorrei informazioni sui prodotti.',
     );
 
@@ -386,15 +556,133 @@ void main() {
     await tester.tap(sendButton);
     await tester.pumpAndSettle();
 
-    expect(launchedUris, hasLength(1));
-    final uri = launchedUris.single;
-    expect(uri.scheme, 'mailto');
-    expect(uri.path, 'info@novacell.com');
-    expect(uri.query, contains('subject=Consulenza'));
-    expect(uri.query, contains('Mario%20Rossi'));
-    expect(uri.query, contains('mario%40example.com'));
-    expect(uri.query, contains('Vorrei%20informazioni%20sui%20prodotti.'));
-    expect(uri.query, isNot(contains('+')));
+    final postRequests =
+        recordedRequests.where((r) => r.method == 'POST').toList();
+    expect(postRequests, hasLength(1));
+    expect(
+      postRequests.single.path,
+      '/wp-json/storefuse/v1/contact-forms/2055/submit',
+    );
+    final payload = Map<String, dynamic>.from(postRequests.single.data as Map);
+    expect(payload['your-name'], 'Mario Rossi');
+    expect(payload['your-email'], 'mario@example.com');
+    expect(payload['your-subject'], 'Consulenza');
+    expect(payload['your-message'], 'Vorrei informazioni sui prodotti.');
+    expect(payload['your-consent'], '1');
+
+    expect(
+      find.text('Messaggio inviato con successo. Grazie.'),
+      findsWidgets,
+    );
+    expect(
+      find.byKey(const ValueKey('contact_form_status_banner')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ContactScreen supports retry on GET failure and renders server invalid_fields on POST failure', (
+    tester,
+  ) async {
+    var getCount = 0;
+    final fakeClient = _makeFakeClient((options) {
+      if (options.method == 'GET') {
+        getCount++;
+        if (getCount == 1) {
+          return _jsonResponse(
+            {
+              'schema': 'storefuse.error.v1',
+              'error': {'code': 'not_found', 'message': 'Form unavailable', 'status': 500},
+            },
+            statusCode: 500,
+          );
+        }
+        return _jsonResponse(_defaultContactFormEnvelope());
+      }
+      return _jsonResponse({
+        'schema': 'storefuse.contact_form_submission.v1',
+        'api_version': '1.1.0',
+        'data': {
+          'contact_form_id': 2055,
+          'status': 'validation_failed',
+          'submitted': false,
+          'message': 'Controlla i campi evidenziati.',
+          'invalid_fields': [
+            {
+              'field': 'your-email',
+              'message': 'Indirizzo email non valido dal server.',
+            },
+          ],
+          'demo_mode': false,
+        },
+      });
+    });
+
+    final router = GoRouter(
+      initialLocation: '/contact',
+      routes: [
+        GoRoute(
+          path: '/contact',
+          builder: (_, _) => const ContactScreen(),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bootstrapProvider.overrideWith(_FakeBootstrapNotifier.new),
+          navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+          apiClientProvider.overrideWith((ref) async => fakeClient),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('it'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final retryBtn = find.byKey(const ValueKey('contact_form_retry_button'));
+    await tester.scrollUntilVisible(
+      retryBtn,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(retryBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Form unavailable'), findsOneWidget);
+
+    await tester.tap(retryBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('contact_field_your-name')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('contact_field_your-name')),
+      'Test User',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('contact_field_your-email')),
+      'test@example.com',
+    );
+
+    final sendButton = find.byKey(const ValueKey('contact_send_button'));
+    await tester.scrollUntilVisible(
+      sendButton,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(sendButton);
+    await tester.tap(sendButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Indirizzo email non valido dal server.'),
+      findsOneWidget,
+    );
+    expect(find.text('Controlla i campi evidenziati.'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

@@ -1,12 +1,19 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../core/models/json_helpers.dart';
+import '../../core/providers/providers.dart';
 import '../../core/theme/store_colors.dart';
+import '../../core/ui/show_store_error.dart';
 import '../../core/widgets/app_scaffold.dart';
+import '../../l10n/app_localizations.dart';
 import '../../l10n/l10n_context.dart';
 import '../bootstrap/bootstrap_provider.dart';
+import 'contact_form_model.dart';
+import 'contact_form_provider.dart';
 
 /// Bundled portrait of Dr. Pier Mario Biava from the novacell.com homepage.
 const String drBiavaPhotoAsset = 'assets/branding/dr_pier_mario_biava.jpg';
@@ -14,43 +21,19 @@ const String drBiavaPhotoAsset = 'assets/branding/dr_pier_mario_biava.jpg';
 /// Primary contact and free consultation email address for Novacell.
 const String novacellContactEmail = 'info@novacell.com';
 
-/// Displays Dr. Biava's free consultation info, direct email form, and Novacell contacts.
+/// Displays Dr. Biava's free consultation info, API-driven contact form, and Novacell contacts.
 class ContactScreen extends ConsumerStatefulWidget {
-  const ContactScreen({super.key, this.onLaunchUri});
+  const ContactScreen({
+    super.key,
+    this.onLaunchUri,
+    this.formId = defaultContactFormId,
+  });
 
   /// Optional URI launcher override used in tests.
   final Future<bool> Function(Uri uri)? onLaunchUri;
 
-  /// Builds a percent-encoded `mailto:` URI targeting [novacellContactEmail].
-  static Uri buildContactMailtoUri({
-    required String name,
-    required String senderEmail,
-    required String subject,
-    required String message,
-  }) {
-    final trimmedName = name.trim();
-    final trimmedEmail = senderEmail.trim();
-    final trimmedSubject = subject.trim();
-    final trimmedMessage = message.trim();
-
-    final body = [
-      if (trimmedName.isNotEmpty || trimmedEmail.isNotEmpty)
-        '$trimmedName <$trimmedEmail>'.trim(),
-      if (trimmedName.isNotEmpty || trimmedEmail.isNotEmpty) '',
-      trimmedMessage,
-    ].join('\n');
-
-    final query = [
-      'subject=${Uri.encodeComponent(trimmedSubject)}',
-      'body=${Uri.encodeComponent(body)}',
-    ].join('&');
-
-    return Uri(
-      scheme: 'mailto',
-      path: novacellContactEmail,
-      query: query,
-    );
-  }
+  /// Contact form ID fetched from `GET /contact-forms/<formId>`.
+  final int formId;
 
   @override
   ConsumerState<ContactScreen> createState() => _ContactScreenState();
@@ -58,18 +41,28 @@ class ContactScreen extends ConsumerStatefulWidget {
 
 class _ContactScreenState extends ConsumerState<ContactScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _subjectController = TextEditingController();
-  final _messageController = TextEditingController();
+  final Map<String, TextEditingController> _controllers = {};
+  final Map<String, String> _serverFieldErrors = {};
+  bool _submitting = false;
+  String? _submitBannerMessage;
+  bool _submitBannerSuccess = false;
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _subjectController.dispose();
-    _messageController.dispose();
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    _controllers.clear();
     super.dispose();
+  }
+
+  void _syncControllers(ContactFormModel form) {
+    for (final field in form.inputFields) {
+      _controllers.putIfAbsent(
+        field.name,
+        () => TextEditingController(text: field.defaultValue),
+      );
+    }
   }
 
   Future<bool> _launchExternal(Uri uri) async {
@@ -84,27 +77,361 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
     }
   }
 
-  Future<void> _submitContactForm() async {
+  Future<void> _submitContactForm(ContactFormModel form) async {
+    if (_submitting) return;
+    setState(() {
+      _serverFieldErrors.clear();
+      _submitBannerMessage = null;
+      _submitBannerSuccess = false;
+    });
+
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final l10n = context.l10n;
-    final subject = _subjectController.text.trim().isEmpty
-        ? l10n.contactFormDefaultSubject
-        : _subjectController.text.trim();
+    final payload = <String, dynamic>{};
+    for (final field in form.inputFields) {
+      payload[field.name] = _controllers[field.name]?.text.trim() ?? '';
+    }
+    for (final field in form.fields) {
+      if (field.basetype == 'acceptance' && field.name.isNotEmpty) {
+        payload[field.name] = '1';
+      }
+    }
+    // Acceptance consent is always sent statically as "1".
+    payload['your-consent'] = '1';
 
-    final mailtoUri = ContactScreen.buildContactMailtoUri(
-      name: _nameController.text,
-      senderEmail: _emailController.text,
-      subject: subject,
-      message: _messageController.text,
-    );
-
-    final launched = await _launchExternal(mailtoUri);
-    if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.contactFormOpenEmailError)),
+    if (kDebugMode) {
+      debugPrint(
+        '[ContactScreen] Submitting form ${form.id} (${form.submitEndpoint}) '
+        'with keys=${payload.keys.toList()}',
       );
     }
+
+    setState(() => _submitting = true);
+    try {
+      final client = await ref.read(apiClientProvider.future);
+      final envelope = await client.submitContactForm(
+        formId: form.id,
+        submitEndpoint: form.submitEndpoint,
+        body: payload,
+      );
+      final result = ContactFormSubmissionResult.fromJson(envelope.data);
+
+      if (!mounted) return;
+      if (result.submitted) {
+        for (final controller in _controllers.values) {
+          controller.clear();
+        }
+        final okMessage = result.message.isNotEmpty
+            ? result.message
+            : (form.messages['mail_sent_ok'] ?? '');
+        setState(() {
+          _submitBannerSuccess = true;
+          _submitBannerMessage = okMessage;
+        });
+        if (okMessage.isNotEmpty) {
+          SnackBarHelper.showMessage(context, okMessage);
+        }
+      } else {
+        final failMessage = result.message.isNotEmpty
+            ? result.message
+            : (form.messages['validation_error'] ??
+                  form.messages['mail_sent_ng'] ??
+                  '');
+        setState(() {
+          _serverFieldErrors
+            ..clear()
+            ..addAll(result.invalidFields);
+          _submitBannerSuccess = false;
+          _submitBannerMessage = failMessage;
+        });
+        _formKey.currentState?.validate();
+        if (failMessage.isNotEmpty) {
+          SnackBarHelper.showMessage(context, failMessage);
+        }
+      }
+    } on StoreFuseApiException catch (e) {
+      if (!mounted) return;
+      final errorText = localizedApiErrorMessage(context, e);
+      setState(() {
+        _submitBannerSuccess = false;
+        _submitBannerMessage = errorText;
+      });
+      showStoreError(context, e);
+    } catch (e) {
+      if (!mounted) return;
+      final errorText = localizedErrorMessage(context, e);
+      setState(() {
+        _submitBannerSuccess = false;
+        _submitBannerMessage = errorText;
+      });
+      showStoreError(context, e);
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
+  static String _humanizeFieldName(String name) {
+    final cleaned = name
+        .replaceFirst(RegExp(r'^your-'), '')
+        .replaceAll(RegExp(r'[-_]+'), ' ')
+        .trim();
+    if (cleaned.isEmpty) return name;
+    return cleaned[0].toUpperCase() + cleaned.substring(1);
+  }
+
+  Widget _buildDynamicField({
+    required ContactFormFieldModel field,
+    required ContactFormModel form,
+    required AppLocalizations l10n,
+    required bool isLastInput,
+  }) {
+    final controller = _controllers.putIfAbsent(
+      field.name,
+      () => TextEditingController(text: field.defaultValue),
+    );
+    final isMultiline = field.basetype == 'textarea';
+    final isEmail = field.basetype == 'email' || field.name == 'your-email';
+    final isPhone =
+        field.basetype == 'tel' ||
+        field.name == 'your-phone' ||
+        field.name == 'your-tel';
+
+    final String baseLabel;
+    String? hintText = field.placeholder.isNotEmpty ? field.placeholder : null;
+    IconData? prefixIcon;
+    TextInputType keyboardType;
+
+    switch (field.name) {
+      case 'your-name':
+        baseLabel = l10n.name;
+        prefixIcon = Icons.person_outline;
+        keyboardType = TextInputType.name;
+      case 'your-email':
+        baseLabel = l10n.contactFormYourEmail;
+        prefixIcon = Icons.email_outlined;
+        keyboardType = TextInputType.emailAddress;
+      case 'your-subject':
+        baseLabel = l10n.contactFormSubject;
+        hintText ??= l10n.contactFormSubjectHint;
+        prefixIcon = Icons.subject_outlined;
+        keyboardType = TextInputType.text;
+      case 'your-phone':
+      case 'your-tel':
+        baseLabel = l10n.phone;
+        prefixIcon = Icons.phone_outlined;
+        keyboardType = TextInputType.phone;
+      case 'your-message':
+        baseLabel = l10n.contactFormMessage;
+        hintText ??= l10n.contactFormMessageHint;
+        keyboardType = TextInputType.multiline;
+      default:
+        baseLabel = field.labels.isNotEmpty
+            ? field.labels.first
+            : _humanizeFieldName(field.name);
+        if (isEmail) {
+          prefixIcon = Icons.email_outlined;
+          keyboardType = TextInputType.emailAddress;
+        } else if (isPhone) {
+          prefixIcon = Icons.phone_outlined;
+          keyboardType = TextInputType.phone;
+        } else if (isMultiline) {
+          keyboardType = TextInputType.multiline;
+        } else if (field.basetype == 'number') {
+          prefixIcon = Icons.numbers_outlined;
+          keyboardType = TextInputType.number;
+        } else if (field.basetype == 'url') {
+          prefixIcon = Icons.link_outlined;
+          keyboardType = TextInputType.url;
+        } else {
+          prefixIcon = Icons.edit_outlined;
+          keyboardType = TextInputType.text;
+        }
+    }
+
+    final labelText = field.required ? '$baseLabel *' : baseLabel;
+
+    return TextFormField(
+      key: ValueKey('contact_field_${field.name}'),
+      controller: controller,
+      enabled: !_submitting,
+      minLines: isMultiline ? 4 : 1,
+      maxLines: isMultiline ? 6 : 1,
+      keyboardType: keyboardType,
+      textInputAction: isMultiline
+          ? TextInputAction.newline
+          : (isLastInput ? TextInputAction.done : TextInputAction.next),
+      decoration: InputDecoration(
+        labelText: labelText,
+        hintText: hintText,
+        alignLabelWithHint: isMultiline,
+        prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
+        border: const OutlineInputBorder(),
+      ),
+      onChanged: (_) {
+        if (_serverFieldErrors.containsKey(field.name)) {
+          setState(() => _serverFieldErrors.remove(field.name));
+        }
+      },
+      validator: (value) {
+        final serverError = _serverFieldErrors[field.name];
+        if (serverError != null && serverError.isNotEmpty) {
+          return serverError;
+        }
+        final trimmed = value?.trim() ?? '';
+        if (field.required && trimmed.isEmpty) {
+          if (field.name == 'your-name') return l10n.contactFormNameRequired;
+          if (isEmail) return l10n.emailIsRequired;
+          if (field.name == 'your-message') {
+            return l10n.contactFormMessageRequired;
+          }
+          final apiRequired = form.messages['invalid_required'];
+          return (apiRequired != null && apiRequired.isNotEmpty)
+              ? apiRequired
+              : l10n.required;
+        }
+        if (isEmail && trimmed.isNotEmpty) {
+          if (!trimmed.contains('@') || !trimmed.contains('.')) {
+            return l10n.enterAValidEmail;
+          }
+        }
+        return null;
+      },
+    );
+  }
+
+  Widget _buildContactFormBody({
+    required BuildContext context,
+    required AsyncValue<ContactFormModel> formAsync,
+    required Color accent,
+    required AppLocalizations l10n,
+  }) {
+    final theme = Theme.of(context);
+    return formAsync.when(
+      loading: () => const Padding(
+        key: ValueKey('contact_form_loading'),
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, _) => Column(
+        key: const ValueKey('contact_form_error'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.errorContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              localizedErrorMessage(context, error),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onErrorContainer,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const ValueKey('contact_form_retry_button'),
+            onPressed: () => ref.invalidate(contactFormProvider(widget.formId)),
+            icon: const Icon(Icons.refresh, size: 18),
+            label: Text(l10n.retry),
+          ),
+        ],
+      ),
+      data: (form) {
+        _syncControllers(form);
+        final inputFields = form.inputFields;
+        final submitLabel = form.submitButtonLabel ?? l10n.submit;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_submitBannerMessage != null &&
+                _submitBannerMessage!.isNotEmpty) ...[
+              Container(
+                key: const ValueKey('contact_form_status_banner'),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _submitBannerSuccess
+                      ? Colors.green.withValues(alpha: 0.12)
+                      : theme.colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: _submitBannerSuccess
+                        ? Colors.green.withValues(alpha: 0.4)
+                        : theme.colorScheme.error.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _submitBannerSuccess
+                          ? Icons.check_circle_outline
+                          : Icons.error_outline,
+                      size: 18,
+                      color: _submitBannerSuccess
+                          ? Colors.green.shade700
+                          : theme.colorScheme.error,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _submitBannerMessage!,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: _submitBannerSuccess
+                              ? Colors.green.shade900
+                              : theme.colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < inputFields.length; i++) ...[
+                    _buildDynamicField(
+                      field: inputFields[i],
+                      form: form,
+                      l10n: l10n,
+                      isLastInput: i == inputFields.length - 1,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  const SizedBox(height: 2),
+                  FilledButton.icon(
+                    key: const ValueKey('contact_send_button'),
+                    onPressed: _submitting
+                        ? null
+                        : () => _submitContactForm(form),
+                    icon: _submitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Icon(Icons.send_outlined, size: 18),
+                    label: Text(submitLabel),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -116,6 +443,7 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
         ? theme.colorScheme.onSurfaceVariant
         : const Color(0xFF64748B);
     final accent = isDark ? theme.colorScheme.primary : novacellAppBarColor;
+    final formAsync = ref.watch(contactFormProvider(widget.formId));
 
     final app =
         asJsonMap(
@@ -206,88 +534,11 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      key: const ValueKey('contact_name_field'),
-                      controller: _nameController,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: '${l10n.name} *',
-                        prefixIcon: const Icon(Icons.person_outline),
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return l10n.contactFormNameRequired;
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const ValueKey('contact_email_field'),
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: '${l10n.contactFormYourEmail} *',
-                        prefixIcon: const Icon(Icons.email_outlined),
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        final trimmed = value?.trim() ?? '';
-                        if (trimmed.isEmpty) return l10n.emailIsRequired;
-                        if (!trimmed.contains('@') || !trimmed.contains('.')) {
-                          return l10n.enterAValidEmail;
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const ValueKey('contact_subject_field'),
-                      controller: _subjectController,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: l10n.contactFormSubject,
-                        hintText: l10n.contactFormSubjectHint,
-                        prefixIcon: const Icon(Icons.subject_outlined),
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const ValueKey('contact_message_field'),
-                      controller: _messageController,
-                      minLines: 4,
-                      maxLines: 6,
-                      keyboardType: TextInputType.multiline,
-                      decoration: InputDecoration(
-                        labelText: '${l10n.contactFormMessage} *',
-                        hintText: l10n.contactFormMessageHint,
-                        alignLabelWithHint: true,
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return l10n.contactFormMessageRequired;
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton.icon(
-                      key: const ValueKey('contact_send_button'),
-                      onPressed: _submitContactForm,
-                      icon: const Icon(Icons.send_outlined, size: 18),
-                      label: Text(l10n.contactFormSendButton),
-                    ),
-                  ],
-                ),
+              _buildContactFormBody(
+                context: context,
+                formAsync: formAsync,
+                accent: accent,
+                l10n: l10n,
               ),
             ],
           ),

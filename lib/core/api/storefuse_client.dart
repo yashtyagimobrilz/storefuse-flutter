@@ -1103,4 +1103,89 @@ class StoreFuseApiClient {
     );
     return EnvelopeParser.parseSuccess(json, (d) => d);
   }
+
+  String _normalizeNamespacePath(String endpoint) {
+    var path = endpoint.trim();
+    final nsPrefix = '/${env.apiNamespace.replaceAll(RegExp(r'^/+|/+$'), '')}';
+    final wpJsonPrefix = '/wp-json$nsPrefix';
+    if (path.startsWith(wpJsonPrefix)) {
+      path = path.substring(wpJsonPrefix.length);
+    } else if (path.startsWith(nsPrefix)) {
+      path = path.substring(nsPrefix.length);
+    }
+    if (!path.startsWith('/')) {
+      path = '/$path';
+    }
+    return path;
+  }
+
+  /// Fetches a Contact Form 7 definition from `GET /contact-forms/<id>`.
+  Future<EnvelopeResult<JsonMap>> getContactForm(int formId) async {
+    final path = '/contact-forms/$formId';
+    final fullUrl = '${env.apiBaseUrl}$path';
+    if (kDebugMode) {
+      debugPrint('[ContactFormAPI] GET $fullUrl');
+    }
+    try {
+      final json = await _getEnvelope(path, useCache: false);
+      final result = EnvelopeParser.parseSuccess(json, (d) => d);
+      if (kDebugMode) {
+        final fields = result.data['fields'];
+        final fieldCount = fields is List ? fields.length : 0;
+        debugPrint(
+          '[ContactFormAPI] GET $fullUrl SUCCESS '
+          '(id=${result.data['id']}, title=${result.data['title']}, '
+          'submit_endpoint=${result.data['submit_endpoint']}, '
+          'fields=$fieldCount)',
+        );
+        debugPrint('[ContactFormAPI] GET response: ${jsonEncode(json)}');
+      }
+      return result;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[ContactFormAPI] GET $fullUrl ERROR: $e');
+      }
+      rethrow;
+    }
+  }
+
+  /// Submits contact form fields to `POST /contact-forms/<id>/submit`.
+  Future<EnvelopeResult<JsonMap>> submitContactForm({
+    required int formId,
+    required Map<String, dynamic> body,
+    String? submitEndpoint,
+  }) async {
+    final path = (submitEndpoint != null && submitEndpoint.trim().isNotEmpty)
+        ? _normalizeNamespacePath(submitEndpoint)
+        : '/contact-forms/$formId/submit';
+    final fullUrl = '${env.apiBaseUrl}$path';
+    if (kDebugMode) {
+      debugPrint('[ContactFormAPI] POST $fullUrl');
+      debugPrint('[ContactFormAPI] POST body: ${jsonEncode(body)}');
+    }
+    try {
+      final json = await _mutateEnvelope(
+        path,
+        method: 'POST',
+        data: body,
+      );
+      final result = EnvelopeParser.parseSuccess(json, (d) => d);
+      if (kDebugMode) {
+        debugPrint(
+          '[ContactFormAPI] POST $fullUrl SUCCESS '
+          '(status=${result.data['status']}, '
+          'submitted=${result.data['submitted']}, '
+          'message=${result.data['message']}, '
+          'invalid_fields=${result.data['invalid_fields']})',
+        );
+        debugPrint('[ContactFormAPI] POST response: ${jsonEncode(json)}');
+      }
+      return result;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[ContactFormAPI] POST $fullUrl ERROR: $e');
+      }
+      rethrow;
+    }
+  }
 }
