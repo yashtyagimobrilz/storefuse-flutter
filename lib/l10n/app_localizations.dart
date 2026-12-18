@@ -2170,14 +2170,98 @@ abstract class AppLocalizations {
   /// No description provided for @contactConsultationTitle.
   ///
   /// In en, this message translates to:
-  /// **'Free Consultation & Phone Orders'**
+  /// **'FOR A FREE CONSULTATION'**
   String get contactConsultationTitle;
 
   /// No description provided for @contactConsultationBody.
   ///
   /// In en, this message translates to:
-  /// **'For a free consultation, email info@novacell.com or call +39 02 4775 0809 (Mon–Fri, 14:00 – 18:00). For phone orders, please call preferably between 09:00 and 14:00.'**
+  /// **'For an accurate assessment via a free consultation, please email us at info@novacell.com or call us at +390247750809 (Monday to Friday, between 2:00 PM and 6:00 PM).\n\nIf you would like to place an order by phone, please call preferably in the morning, between 9:00 AM and 2:00 PM.'**
   String get contactConsultationBody;
+
+  /// No description provided for @drPierMarioBiavaName.
+  ///
+  /// In en, this message translates to:
+  /// **'Dr. Pier Mario Biava'**
+  String get drPierMarioBiavaName;
+
+  /// No description provided for @drPierMarioBiavaRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Scientific Director · Free Consultation'**
+  String get drPierMarioBiavaRole;
+
+  /// No description provided for @contactFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to Us'**
+  String get contactFormTitle;
+
+  /// No description provided for @contactFormRecipientLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To: info@novacell.com'**
+  String get contactFormRecipientLabel;
+
+  /// No description provided for @contactFormNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get contactFormNameRequired;
+
+  /// No description provided for @contactFormYourEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email'**
+  String get contactFormYourEmail;
+
+  /// No description provided for @contactFormSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get contactFormSubject;
+
+  /// No description provided for @contactFormSubjectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Free consultation request'**
+  String get contactFormSubjectHint;
+
+  /// No description provided for @contactFormDefaultSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Free consultation request'**
+  String get contactFormDefaultSubject;
+
+  /// No description provided for @contactFormMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get contactFormMessage;
+
+  /// No description provided for @contactFormMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your message for Dr. Biava or our team...'**
+  String get contactFormMessageHint;
+
+  /// No description provided for @contactFormMessageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Message is required'**
+  String get contactFormMessageRequired;
+
+  /// No description provided for @contactFormSendButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send email to info@novacell.com'**
+  String get contactFormSendButton;
+
+  /// No description provided for @contactFormOpenEmailError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open email app. Please write to info@novacell.com.'**
+  String get contactFormOpenEmailError;
 
   /// No description provided for @contactPhonesTitle.
   ///

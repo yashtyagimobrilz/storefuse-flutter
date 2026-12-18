@@ -1149,11 +1149,56 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا تتم المبيعات في المكتب؛ تُقبل الطلبات عبر الموقع والتطبيق أو عبر الهاتف فقط.';
 
   @override
-  String get contactConsultationTitle => 'استشارة مجانية والطلبات الهاتفية';
+  String get contactConsultationTitle => 'للحصول على استشارة مجانية';
 
   @override
   String get contactConsultationBody =>
-      'للحصول على استشارة مجانية راسلنا على info@novacell.com أو اتصل على ‎+39 02 4775 0809 (الإثنين–الجمعة، 14:00 – 18:00). وللطلبات الهاتفية يُفضّل الاتصال بين 09:00 و14:00.';
+      'للحصول على تقييم دقيق عبر استشارة مجانية، يرجى مراسلتنا عبر البريد الإلكتروني info@novacell.com أو الاتصال بنا على الرقم ‎+390247750809 (من الإثنين إلى الجمعة، بين الساعة 14:00 و18:00).\n\nإذا كنتم ترغبون في إجراء طلب عبر الهاتف، يُرجى الاتصال بنا يفضّل في الفترة الصباحية، بين الساعة 9:00 و14:00.';
+
+  @override
+  String get drPierMarioBiavaName => 'د. بيير ماريو بيافا';
+
+  @override
+  String get drPierMarioBiavaRole => 'الإدارة العلمية · استشارة مجانية';
+
+  @override
+  String get contactFormTitle => 'راسلنا';
+
+  @override
+  String get contactFormRecipientLabel => 'إلى: info@novacell.com';
+
+  @override
+  String get contactFormNameRequired => 'الاسم مطلوب';
+
+  @override
+  String get contactFormYourEmail => 'بريدك الإلكتروني';
+
+  @override
+  String get contactFormSubject => 'الموضوع';
+
+  @override
+  String get contactFormSubjectHint => 'مثال: طلب استشارة مجانية';
+
+  @override
+  String get contactFormDefaultSubject => 'طلب استشارة مجانية';
+
+  @override
+  String get contactFormMessage => 'الرسالة';
+
+  @override
+  String get contactFormMessageHint =>
+      'اكتب رسالتك للدكتور بيافا أو لفريقنا...';
+
+  @override
+  String get contactFormMessageRequired => 'الرسالة مطلوبة';
+
+  @override
+  String get contactFormSendButton =>
+      'إرسال بريد إلكتروني إلى info@novacell.com';
+
+  @override
+  String get contactFormOpenEmailError =>
+      'تعذر فتح تطبيق البريد الإلكتروني. يرجى مراسلة info@novacell.com.';
 
   @override
   String get contactPhonesTitle => 'أرقام الهاتف';

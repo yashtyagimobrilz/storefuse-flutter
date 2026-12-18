@@ -43,7 +43,7 @@ class AppScaffold extends ConsumerWidget {
     final currentPath = GoRouterState.of(context).uri.path;
     final onMainTab = {
       '/home',
-      '/search',
+      '/contact',
       '/cart',
       '/account',
     }.contains(currentPath);
@@ -128,6 +128,7 @@ class _StoreBottomNav extends ConsumerWidget {
     final cartCount = ref.watch(cartCountProvider);
     final routes = <String>[
       '/home',
+      '/contact',
       if (modules['cart'] != false) '/cart',
       if (modules['account'] != false) '/account',
     ];
@@ -137,6 +138,11 @@ class _StoreBottomNav extends ConsumerWidget {
       NavigationDestination(
         icon: Icon(Icons.home_outlined),
         label: context.l10n.home,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.contact_phone_outlined),
+        selectedIcon: const Icon(Icons.contact_phone),
+        label: context.l10n.contact,
       ),
       if (modules['cart'] != false)
         NavigationDestination(
@@ -311,6 +317,9 @@ class _AppDrawer extends ConsumerWidget {
     final dynamicItems = mainItems is List && mainItems.isNotEmpty
         ? asJsonList(mainItems)
         : _defaultNavItems(context);
+    final hasSearchItem = dynamicItems.any(
+      (item) => storeHrefToRoute(item['href']?.toString() ?? '') == '/search',
+    );
     final categoriesRaw = navAsync.valueOrNull?['categories'];
     final categoryList = categoriesRaw is List
         ? asJsonList(categoriesRaw)
@@ -376,6 +385,14 @@ class _AppDrawer extends ConsumerWidget {
                   href: item['href']?.toString() ?? '',
                   currentPath: currentPath,
                 ),
+            if (!hasSearchItem && _moduleAvailable('/search', modules))
+              _buildNavItem(
+                context,
+                ref,
+                label: context.l10n.search,
+                href: '/search',
+                currentPath: currentPath,
+              ),
             if (categoryList.isNotEmpty && modules['categories'] != false) ...[
               const Divider(
                 height: 24,

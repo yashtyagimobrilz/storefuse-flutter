@@ -40,6 +40,7 @@ flutter:
   assets:
     - assets/branding/novacell_logo.jpeg
     - assets/branding/appicon.png
+    - assets/branding/dr_pier_mario_biava.jpg
 
 flutter_launcher_icons:
   android: true

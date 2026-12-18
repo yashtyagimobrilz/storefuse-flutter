@@ -249,6 +249,33 @@ void main() {
 
     expect(find.text('3'), findsOneWidget);
     expect(find.text('3 pieces'), findsOneWidget);
+
+    // Typing a quantity directly (e.g., 30) and pressing Done updates the line.
+    final qtyField = find.byKey(const ValueKey('cart_qty_input_k-14546'));
+    await tester.enterText(qtyField, '30');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(qty, 30);
+    expect(find.text('30'), findsOneWidget);
+    expect(find.text('30 pieces'), findsOneWidget);
+
+    // Typing a quantity and unfocusing (tapping away) also commits the update.
+    await tester.enterText(qtyField, '12');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+
+    expect(qty, 12);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('12 pieces'), findsOneWidget);
+
+    // Clearing the field and unfocusing restores the current quantity safely.
+    await tester.enterText(qtyField, '');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+
+    expect(qty, 12);
+    expect(find.text('12'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

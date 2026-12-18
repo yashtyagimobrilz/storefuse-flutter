@@ -792,7 +792,7 @@ void main() {
   );
 
   testWidgets(
-    'MainShell omits Shop (Negozio) bottom tab even when settings include shop',
+    'MainShell shows Contatti in place of Cerca in bottom nav and keeps Cerca in drawer',
     (tester) async {
       final router = GoRouter(
         initialLocation: '/home',
@@ -838,6 +838,14 @@ void main() {
                   ),
                 ],
               ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/contact',
+                    builder: (_, _) => const Scaffold(body: Text('Contact')),
+                  ),
+                ],
+              ),
             ],
           ),
         ],
@@ -846,7 +854,14 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+            navigationProvider.overrideWith(
+              (ref) async => {
+                'main': [
+                  {'label': 'Home', 'href': '/home'},
+                  {'label': 'Prodotti', 'href': '/products'},
+                ],
+              },
+            ),
             bootstrapProvider.overrideWith(
               () => _FakeBootstrapNotifier(includeShopTab: true),
             ),
@@ -874,11 +889,15 @@ void main() {
         findsNothing,
       );
       expect(
+        find.descendant(of: navBar, matching: find.text('Cerca')),
+        findsNothing,
+      );
+      expect(
         find.descendant(of: navBar, matching: find.text('Home')),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: navBar, matching: find.text('Cerca')),
+        find.descendant(of: navBar, matching: find.text('Contatti')),
         findsOneWidget,
       );
       expect(
@@ -887,6 +906,26 @@ void main() {
       );
       expect(
         find.descendant(of: navBar, matching: find.text('Account')),
+        findsOneWidget,
+      );
+
+      // Verify tapping Contatti switches to Contact branch.
+      await tester.tap(
+        find.descendant(of: navBar, matching: find.text('Contatti')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Contact'), findsOneWidget);
+
+      // Return to Home and verify Cerca is available inside the drawer menu.
+      await tester.tap(
+        find.descendant(of: navBar, matching: find.text('Home')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: find.byType(Drawer), matching: find.text('Cerca')),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

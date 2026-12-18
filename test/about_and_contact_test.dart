@@ -170,6 +170,11 @@ void main() {
       (
         locale: const Locale('en'),
         title: 'Contact',
+        doctor: 'Dr. Pier Mario Biava',
+        consultationHeading: 'FOR A FREE CONSULTATION',
+        consultationSnippet:
+            'For an accurate assessment via a free consultation, please email us at info@novacell.com',
+        formTitle: 'Write to Us',
         office: 'Headquarters & Office Hours',
         phones: 'Phone Numbers',
         emails: 'Email Directory',
@@ -178,6 +183,11 @@ void main() {
       (
         locale: const Locale('it'),
         title: 'Contatti',
+        doctor: 'Dott. Pier Mario Biava',
+        consultationHeading: 'PER UNA CONSULENZA GRATUITA',
+        consultationSnippet:
+            'Per ricevere un parere preciso tramite una consulenza gratuita, potete inviare un’e-mail a info@novacell.com',
+        formTitle: 'Scrivici',
         office: "Sede e Orari d'ufficio",
         phones: 'Recapiti Telefonici',
         emails: 'Indirizzi Email',
@@ -186,6 +196,11 @@ void main() {
       (
         locale: const Locale('de'),
         title: 'Kontakt',
+        doctor: 'Dr. Pier Mario Biava',
+        consultationHeading: 'FÜR EINE KOSTENLOSE BERATUNG',
+        consultationSnippet:
+            'Für eine genaue Einschätzung im Rahmen einer kostenlosen Beratung senden Sie uns bitte eine E-Mail an info@novacell.com',
+        formTitle: 'Schreiben Sie uns',
         office: 'Hauptsitz & Bürozeiten',
         phones: 'Telefonnummern',
         emails: 'E-Mail-Adressen',
@@ -194,6 +209,10 @@ void main() {
       (
         locale: const Locale('ar'),
         title: 'اتصل بنا',
+        doctor: 'د. بيير ماريو بيافا',
+        consultationHeading: 'للحصول على استشارة مجانية',
+        consultationSnippet: 'للحصول على تقييم دقيق عبر استشارة مجانية',
+        formTitle: 'راسلنا',
         office: 'المقر الرئيسي وساعات العمل',
         phones: 'أرقام الهاتف',
         emails: 'عناوين البريد الإلكتروني',
@@ -212,6 +231,32 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(c.title), findsOneWidget);
+      expect(
+        find.image(const AssetImage(drBiavaPhotoAsset)),
+        findsOneWidget,
+      );
+      expect(find.text(c.doctor), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text(c.consultationHeading),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(c.consultationHeading), findsOneWidget);
+      expect(find.textContaining(c.consultationSnippet), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text(c.formTitle),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(c.formTitle), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text(c.office),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text(c.office), findsOneWidget);
 
       await tester.scrollUntilVisible(
@@ -264,7 +309,92 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Contact'));
     await tester.pumpAndSettle();
-    expect(find.text('Headquarters & Office Hours'), findsOneWidget);
+    expect(find.text('FOR A FREE CONSULTATION'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ContactScreen form validates fields and opens mailto to info@novacell.com', (
+    tester,
+  ) async {
+    final launchedUris = <Uri>[];
+    final router = GoRouter(
+      initialLocation: '/contact',
+      routes: [
+        GoRoute(
+          path: '/contact',
+          builder: (_, _) => ContactScreen(
+            onLaunchUri: (uri) async {
+              launchedUris.add(uri);
+              return true;
+            },
+          ),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bootstrapProvider.overrideWith(_FakeBootstrapNotifier.new),
+          navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('it'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final sendButton = find.byKey(const ValueKey('contact_send_button'));
+    await tester.scrollUntilVisible(
+      sendButton,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(sendButton);
+    await tester.pumpAndSettle();
+    await tester.tap(sendButton);
+    await tester.pumpAndSettle();
+
+    expect(launchedUris, isEmpty);
+    expect(find.text('Il nome è obbligatorio'), findsOneWidget);
+    expect(find.text("L'email è obbligatoria"), findsOneWidget);
+    expect(find.text('Il messaggio è obbligatorio'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('contact_name_field')),
+      'Mario Rossi',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('contact_email_field')),
+      'mario@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('contact_subject_field')),
+      'Consulenza',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('contact_message_field')),
+      'Vorrei informazioni sui prodotti.',
+    );
+
+    await tester.ensureVisible(sendButton);
+    await tester.pumpAndSettle();
+    await tester.tap(sendButton);
+    await tester.pumpAndSettle();
+
+    expect(launchedUris, hasLength(1));
+    final uri = launchedUris.single;
+    expect(uri.scheme, 'mailto');
+    expect(uri.path, 'info@novacell.com');
+    expect(uri.query, contains('subject=Consulenza'));
+    expect(uri.query, contains('Mario%20Rossi'));
+    expect(uri.query, contains('mario%40example.com'));
+    expect(uri.query, contains('Vorrei%20informazioni%20sui%20prodotti.'));
+    expect(uri.query, isNot(contains('+')));
     expect(tester.takeException(), isNull);
   });
 

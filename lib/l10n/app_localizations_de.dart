@@ -1156,12 +1156,56 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wir verkaufen keine Produkte im Büro. Bestellungen erfolgen ausschließlich online oder telefonisch.';
 
   @override
-  String get contactConsultationTitle =>
-      'Kostenlose Beratung & Telefonische Bestellungen';
+  String get contactConsultationTitle => 'FÜR EINE KOSTENLOSE BERATUNG';
 
   @override
   String get contactConsultationBody =>
-      'Für eine kostenlose Beratung schreiben Sie an info@novacell.com oder rufen Sie uns unter +39 02 4775 0809 an (Mo–Fr, 14:00 – 18:00 Uhr). Telefonische Bestellungen bitte vorzugsweise zwischen 09:00 und 14:00 Uhr.';
+      'Für eine genaue Einschätzung im Rahmen einer kostenlosen Beratung senden Sie uns bitte eine E-Mail an info@novacell.com oder rufen Sie uns unter +390247750809 an (Montag bis Freitag, 14:00 bis 18:00 Uhr).\n\nWenn Sie telefonisch bestellen möchten, rufen Sie uns bitte vorzugsweise vormittags zwischen 9:00 und 14:00 Uhr an.';
+
+  @override
+  String get drPierMarioBiavaName => 'Dr. Pier Mario Biava';
+
+  @override
+  String get drPierMarioBiavaRole =>
+      'Wissenschaftliche Leitung · Kostenlose Beratung';
+
+  @override
+  String get contactFormTitle => 'Schreiben Sie uns';
+
+  @override
+  String get contactFormRecipientLabel => 'An: info@novacell.com';
+
+  @override
+  String get contactFormNameRequired => 'Name ist erforderlich';
+
+  @override
+  String get contactFormYourEmail => 'Ihre E-Mail';
+
+  @override
+  String get contactFormSubject => 'Betreff';
+
+  @override
+  String get contactFormSubjectHint => 'z. B. Anfrage zur kostenlosen Beratung';
+
+  @override
+  String get contactFormDefaultSubject => 'Anfrage zur kostenlosen Beratung';
+
+  @override
+  String get contactFormMessage => 'Nachricht';
+
+  @override
+  String get contactFormMessageHint =>
+      'Schreiben Sie Ihre Nachricht an Dr. Biava oder unser Team...';
+
+  @override
+  String get contactFormMessageRequired => 'Nachricht ist erforderlich';
+
+  @override
+  String get contactFormSendButton => 'E-Mail an info@novacell.com senden';
+
+  @override
+  String get contactFormOpenEmailError =>
+      'E-Mail-App konnte nicht geöffnet werden. Bitte schreiben Sie an info@novacell.com.';
 
   @override
   String get contactPhonesTitle => 'Telefonnummern';

@@ -20,22 +20,25 @@ class MainShell extends ConsumerWidget {
     final ui = ref.watch(appUiConfigProvider);
     const tabMap = {
       'home': 0,
-      'search': 2,
+      'contact': 5,
+      'search': 5,
       'cart': 3,
       'account': 4,
     };
     const moduleMap = {
-      'search': 'search',
       'cart': 'cart',
       'account': 'account',
     };
+    final branchCount = navigationShell.route.branches.length;
     final visible = <int>[];
     for (final tab in ui.navTabs) {
       final branchIndex = tabMap[tab];
-      if (branchIndex == null) continue;
+      if (branchIndex == null || branchIndex >= branchCount) continue;
       final modKey = moduleMap[tab];
       if (modKey != null && modules[modKey] == false) continue;
-      visible.add(branchIndex);
+      if (!visible.contains(branchIndex)) {
+        visible.add(branchIndex);
+      }
     }
     if (visible.isEmpty) visible.add(0);
     final destinations = [
@@ -62,6 +65,11 @@ class MainShell extends ConsumerWidget {
       NavigationDestination(
         icon: Icon(Icons.person_outline),
         label: AppLocalizations.of(context)!.account,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.contact_phone_outlined),
+        selectedIcon: const Icon(Icons.contact_phone),
+        label: AppLocalizations.of(context)!.contact,
       ),
     ];
 

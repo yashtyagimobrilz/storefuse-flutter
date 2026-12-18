@@ -1,5 +1,6 @@
 import '../../l10n/l10n_context.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -126,7 +127,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     ),
                   ),
                 Expanded(
-                  child: RefreshIndicator(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => FocusScope.of(context).unfocus(),
+                    child: RefreshIndicator(
                     onRefresh: _refresh,
                     child: items.isEmpty
                         ? ListView(
@@ -213,38 +217,25 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                       ),
                                     ],
                                   ),
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton(
-                                        icon: Icon(Icons.remove),
-                                        onPressed: qty <= 1
-                                            ? () => ref
-                                                  .read(cartProvider.notifier)
-                                                  .removeLine(key)
-                                            : () => ref
-                                                  .read(cartProvider.notifier)
-                                                  .updateLine(
-                                                    key: key,
-                                                    quantity: qty - 1,
-                                                  ),
-                                      ),
-                                      Text('$qty'),
-                                      IconButton(
-                                        icon: Icon(Icons.add),
-                                        onPressed: () => ref
-                                            .read(cartProvider.notifier)
-                                            .updateLine(
-                                              key: key,
-                                              quantity: qty + 1,
-                                            ),
-                                      ),
-                                    ],
+                                  trailing: _CartQuantityControl(
+                                    lineKey: key,
+                                    quantity: qty,
+                                    enabled: !cart.loading,
+                                    onQuantityChanged: (newQty) => ref
+                                        .read(cartProvider.notifier)
+                                        .updateLine(
+                                          key: key,
+                                          quantity: newQty,
+                                        ),
+                                    onRemove: () => ref
+                                        .read(cartProvider.notifier)
+                                        .removeLine(key),
                                   ),
                                 ),
                               );
                             },
                           ),
+                    ),
                   ),
                 ),
                 if (items.isNotEmpty) ...[
@@ -476,6 +467,183 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 ],
               ],
             ),
+    );
+  }
+}
+
+class _CartQuantityControl extends StatefulWidget {
+  const _CartQuantityControl({
+    required this.lineKey,
+    required this.quantity,
+    required this.enabled,
+    required this.onQuantityChanged,
+    required this.onRemove,
+  });
+
+  final String lineKey;
+  final int quantity;
+  final bool enabled;
+  final Future<void> Function(int quantity) onQuantityChanged;
+  final Future<void> Function() onRemove;
+
+  @override
+  State<_CartQuantityControl> createState() => _CartQuantityControlState();
+}
+
+class _CartQuantityControlState extends State<_CartQuantityControl> {
+  late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+  bool _suppressBlurCommit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '${widget.quantity}');
+    _focusNode = FocusNode()..addListener(_handleFocusChange);
+  }
+
+  @override
+  void didUpdateWidget(covariant _CartQuantityControl oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((widget.quantity != oldWidget.quantity ||
+            widget.lineKey != oldWidget.lineKey) &&
+        !_focusNode.hasFocus) {
+      _controller.text = '${widget.quantity}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_handleFocusChange);
+    _focusNode.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _handleFocusChange() {
+    if (_focusNode.hasFocus) {
+      _controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _controller.text.length,
+      );
+      return;
+    }
+    if (_suppressBlurCommit) {
+      _suppressBlurCommit = false;
+      return;
+    }
+    _commitTypedQuantity();
+  }
+
+  Future<void> _runCartAction(Future<void> Function() action) async {
+    try {
+      await action();
+    } on StoreFuseApiException catch (e) {
+      if (!mounted) return;
+      _controller.text = '${widget.quantity}';
+      SnackBarHelper.showException(context, e);
+    }
+  }
+
+  Future<void> _commitTypedQuantity() async {
+    final raw = _controller.text.trim();
+    if (raw.isEmpty) {
+      _controller.text = '${widget.quantity}';
+      return;
+    }
+    final parsed = int.tryParse(raw);
+    if (parsed == null || parsed < 0) {
+      _controller.text = '${widget.quantity}';
+      return;
+    }
+    if (parsed == 0) {
+      await _runCartAction(widget.onRemove);
+      return;
+    }
+    if (parsed == widget.quantity) {
+      _controller.text = '${widget.quantity}';
+      return;
+    }
+    await _runCartAction(() => widget.onQuantityChanged(parsed));
+  }
+
+  int _currentBaseQuantity() {
+    if (_focusNode.hasFocus) {
+      final typed = int.tryParse(_controller.text.trim());
+      if (typed != null && typed >= 0) return typed;
+    }
+    return widget.quantity;
+  }
+
+  void _handleStep(int delta) {
+    final baseQty = _currentBaseQuantity();
+    if (_focusNode.hasFocus) {
+      _suppressBlurCommit = true;
+      _focusNode.unfocus();
+    }
+    final nextQty = baseQty + delta;
+    if (nextQty <= 0) {
+      _runCartAction(widget.onRemove);
+    } else {
+      _runCartAction(() => widget.onQuantityChanged(nextQty));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.remove, size: 18),
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
+          onPressed: widget.enabled ? () => _handleStep(-1) : null,
+        ),
+        SizedBox(
+          width: 48,
+          child: TextField(
+            key: ValueKey('cart_qty_input_${widget.lineKey}'),
+            controller: _controller,
+            focusNode: _focusNode,
+            enabled: widget.enabled,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(4),
+            ],
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 4,
+                vertical: 6,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            onSubmitted: (_) {
+              _suppressBlurCommit = true;
+              _focusNode.unfocus();
+              _commitTypedQuantity();
+            },
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.add, size: 18),
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
+          onPressed: widget.enabled ? () => _handleStep(1) : null,
+        ),
+      ],
     );
   }
 }

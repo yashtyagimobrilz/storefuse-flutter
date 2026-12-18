@@ -1147,11 +1147,55 @@ class AppLocalizationsEn extends AppLocalizations {
       'We do not sell products at the office. Orders are placed online or by phone.';
 
   @override
-  String get contactConsultationTitle => 'Free Consultation & Phone Orders';
+  String get contactConsultationTitle => 'FOR A FREE CONSULTATION';
 
   @override
   String get contactConsultationBody =>
-      'For a free consultation, email info@novacell.com or call +39 02 4775 0809 (Mon–Fri, 14:00 – 18:00). For phone orders, please call preferably between 09:00 and 14:00.';
+      'For an accurate assessment via a free consultation, please email us at info@novacell.com or call us at +390247750809 (Monday to Friday, between 2:00 PM and 6:00 PM).\n\nIf you would like to place an order by phone, please call preferably in the morning, between 9:00 AM and 2:00 PM.';
+
+  @override
+  String get drPierMarioBiavaName => 'Dr. Pier Mario Biava';
+
+  @override
+  String get drPierMarioBiavaRole => 'Scientific Director · Free Consultation';
+
+  @override
+  String get contactFormTitle => 'Write to Us';
+
+  @override
+  String get contactFormRecipientLabel => 'To: info@novacell.com';
+
+  @override
+  String get contactFormNameRequired => 'Name is required';
+
+  @override
+  String get contactFormYourEmail => 'Your email';
+
+  @override
+  String get contactFormSubject => 'Subject';
+
+  @override
+  String get contactFormSubjectHint => 'e.g. Free consultation request';
+
+  @override
+  String get contactFormDefaultSubject => 'Free consultation request';
+
+  @override
+  String get contactFormMessage => 'Message';
+
+  @override
+  String get contactFormMessageHint =>
+      'Write your message for Dr. Biava or our team...';
+
+  @override
+  String get contactFormMessageRequired => 'Message is required';
+
+  @override
+  String get contactFormSendButton => 'Send email to info@novacell.com';
+
+  @override
+  String get contactFormOpenEmailError =>
+      'Could not open email app. Please write to info@novacell.com.';
 
   @override
   String get contactPhonesTitle => 'Phone Numbers';

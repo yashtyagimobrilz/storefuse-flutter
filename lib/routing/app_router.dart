@@ -41,6 +41,7 @@ final _shopNavKey = GlobalKey<NavigatorState>(debugLabel: 'shop');
 final _searchNavKey = GlobalKey<NavigatorState>(debugLabel: 'search');
 final _cartNavKey = GlobalKey<NavigatorState>(debugLabel: 'cart');
 final _accountNavKey = GlobalKey<NavigatorState>(debugLabel: 'account');
+final _contactNavKey = GlobalKey<NavigatorState>(debugLabel: 'contact');
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final env = AppEnv.fromDartDefines();
@@ -188,6 +189,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (_, state) => OrderConfirmationScreen(
                   orderKey: state.pathParameters['key']!,
                 ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: _contactNavKey,
+            routes: [
+              GoRoute(
+                path: '/contact',
+                builder: (_, _) => ContactScreen(),
               ),
             ],
           ),

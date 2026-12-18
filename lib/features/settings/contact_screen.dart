@@ -8,22 +8,114 @@ import '../../core/widgets/app_scaffold.dart';
 import '../../l10n/l10n_context.dart';
 import '../bootstrap/bootstrap_provider.dart';
 
-/// Displays Novacell Biotech headquarters, consultation hours, phones, emails, and distributors.
-class ContactScreen extends ConsumerWidget {
-  const ContactScreen({super.key});
+/// Bundled portrait of Dr. Pier Mario Biava from the novacell.com homepage.
+const String drBiavaPhotoAsset = 'assets/branding/dr_pier_mario_biava.jpg';
 
-  Future<void> _launchExternal(Uri uri) async {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+/// Primary contact and free consultation email address for Novacell.
+const String novacellContactEmail = 'info@novacell.com';
+
+/// Displays Dr. Biava's free consultation info, direct email form, and Novacell contacts.
+class ContactScreen extends ConsumerStatefulWidget {
+  const ContactScreen({super.key, this.onLaunchUri});
+
+  /// Optional URI launcher override used in tests.
+  final Future<bool> Function(Uri uri)? onLaunchUri;
+
+  /// Builds a percent-encoded `mailto:` URI targeting [novacellContactEmail].
+  static Uri buildContactMailtoUri({
+    required String name,
+    required String senderEmail,
+    required String subject,
+    required String message,
+  }) {
+    final trimmedName = name.trim();
+    final trimmedEmail = senderEmail.trim();
+    final trimmedSubject = subject.trim();
+    final trimmedMessage = message.trim();
+
+    final body = [
+      if (trimmedName.isNotEmpty || trimmedEmail.isNotEmpty)
+        '$trimmedName <$trimmedEmail>'.trim(),
+      if (trimmedName.isNotEmpty || trimmedEmail.isNotEmpty) '',
+      trimmedMessage,
+    ].join('\n');
+
+    final query = [
+      'subject=${Uri.encodeComponent(trimmedSubject)}',
+      'body=${Uri.encodeComponent(body)}',
+    ].join('&');
+
+    return Uri(
+      scheme: 'mailto',
+      path: novacellContactEmail,
+      query: query,
+    );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ContactScreen> createState() => _ContactScreenState();
+}
+
+class _ContactScreenState extends ConsumerState<ContactScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _subjectController = TextEditingController();
+  final _messageController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _subjectController.dispose();
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _launchExternal(Uri uri) async {
+    final customLauncher = widget.onLaunchUri;
+    if (customLauncher != null) {
+      return customLauncher(uri);
+    }
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _submitContactForm() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final l10n = context.l10n;
+    final subject = _subjectController.text.trim().isEmpty
+        ? l10n.contactFormDefaultSubject
+        : _subjectController.text.trim();
+
+    final mailtoUri = ContactScreen.buildContactMailtoUri(
+      name: _nameController.text,
+      senderEmail: _emailController.text,
+      subject: subject,
+      message: _messageController.text,
+    );
+
+    final launched = await _launchExternal(mailtoUri);
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.contactFormOpenEmailError)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final mutedColor = isDark
         ? theme.colorScheme.onSurfaceVariant
         : const Color(0xFF64748B);
+    final accent = isDark ? theme.colorScheme.primary : novacellAppBarColor;
 
     final app =
         asJsonMap(
@@ -59,7 +151,7 @@ class ContactScreen extends ConsumerWidget {
     ];
 
     final emails = [
-      (address: 'info@novacell.com', label: l10n.contactEmailGeneral),
+      (address: novacellContactEmail, label: l10n.contactEmailGeneral),
       (address: 'biava@novacell.com', label: l10n.contactEmailScientific),
       (address: 'ordini@novacell.com', label: l10n.contactEmailOrders),
       (address: 'regulatory@novacell.com', label: l10n.contactDeptRegulatory),
@@ -73,6 +165,133 @@ class ContactScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _ConsultationHeroCard(
+            accent: accent,
+            mutedColor: mutedColor,
+            onCallTap: () =>
+                _launchExternal(Uri(scheme: 'tel', path: '+390247750809')),
+            onEmailTap: () => _launchExternal(
+              Uri(scheme: 'mailto', path: novacellContactEmail),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _ContactSectionCard(
+            icon: Icons.mail_outline,
+            title: l10n.contactFormTitle,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.alternate_email, size: 16, color: accent),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        l10n.contactFormRecipientLabel,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: accent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFormField(
+                      key: const ValueKey('contact_name_field'),
+                      controller: _nameController,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: '${l10n.name} *',
+                        prefixIcon: const Icon(Icons.person_outline),
+                        border: const OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return l10n.contactFormNameRequired;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      key: const ValueKey('contact_email_field'),
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: '${l10n.contactFormYourEmail} *',
+                        prefixIcon: const Icon(Icons.email_outlined),
+                        border: const OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        final trimmed = value?.trim() ?? '';
+                        if (trimmed.isEmpty) return l10n.emailIsRequired;
+                        if (!trimmed.contains('@') || !trimmed.contains('.')) {
+                          return l10n.enterAValidEmail;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      key: const ValueKey('contact_subject_field'),
+                      controller: _subjectController,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: l10n.contactFormSubject,
+                        hintText: l10n.contactFormSubjectHint,
+                        prefixIcon: const Icon(Icons.subject_outlined),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      key: const ValueKey('contact_message_field'),
+                      controller: _messageController,
+                      minLines: 4,
+                      maxLines: 6,
+                      keyboardType: TextInputType.multiline,
+                      decoration: InputDecoration(
+                        labelText: '${l10n.contactFormMessage} *',
+                        hintText: l10n.contactFormMessageHint,
+                        alignLabelWithHint: true,
+                        border: const OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return l10n.contactFormMessageRequired;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    FilledButton.icon(
+                      key: const ValueKey('contact_send_button'),
+                      onPressed: _submitContactForm,
+                      icon: const Icon(Icons.send_outlined, size: 18),
+                      label: Text(l10n.contactFormSendButton),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           _ContactSectionCard(
             icon: Icons.location_on_outlined,
             title: l10n.contactOfficeTitle,
@@ -109,37 +328,6 @@ class ContactScreen extends ConsumerWidget {
                     height: 1.4,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _ContactSectionCard(
-            icon: Icons.support_agent_outlined,
-            title: l10n.contactConsultationTitle,
-            children: [
-              Text(
-                l10n.contactConsultationBody,
-                style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: () =>
-                        _launchExternal(Uri(scheme: 'tel', path: '+390247750809')),
-                    icon: const Icon(Icons.phone_outlined, size: 18),
-                    label: const Text('+39 02 4775 0809'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _launchExternal(
-                      Uri(scheme: 'mailto', path: 'info@novacell.com'),
-                    ),
-                    icon: const Icon(Icons.email_outlined, size: 18),
-                    label: const Text('info@novacell.com'),
-                  ),
-                ],
               ),
             ],
           ),
@@ -208,6 +396,109 @@ class ContactScreen extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConsultationHeroCard extends StatelessWidget {
+  const _ConsultationHeroCard({
+    required this.accent,
+    required this.mutedColor,
+    required this.onCallTap,
+    required this.onEmailTap,
+  });
+
+  final Color accent;
+  final Color mutedColor;
+  final VoidCallback onCallTap;
+  final VoidCallback onEmailTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 280),
+            child: SizedBox(
+              width: double.infinity,
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: Image.asset(
+                  drBiavaPhotoAsset,
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -0.45),
+                  semanticLabel: l10n.drPierMarioBiavaName,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.drPierMarioBiavaName,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.drPierMarioBiavaRole,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(Icons.support_agent_outlined, size: 20, color: accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.contactConsultationTitle,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  l10n.contactConsultationBody,
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: onCallTap,
+                      icon: const Icon(Icons.phone_outlined, size: 18),
+                      label: const Text('+39 02 4775 0809'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: onEmailTap,
+                      icon: const Icon(Icons.email_outlined, size: 18),
+                      label: const Text(novacellContactEmail),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
