@@ -15,6 +15,7 @@ import '../../core/widgets/error_view.dart';
 import '../../core/widgets/loading_button.dart';
 import '../../core/widgets/price_text.dart';
 import '../../core/widgets/product_gallery.dart';
+import '../../core/widgets/quantity_selector.dart';
 import '../../core/widgets/sale_badge.dart';
 import '../../core/widgets/stock_badge.dart';
 import '../../core/widgets/store_html.dart';
@@ -42,6 +43,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   Future<({List<JsonMap> reviews, JsonMap? ratingStats})>? _reviewsFuture;
   var _quantity = 1;
   final _selectedOptions = <String, String>{};
+  QuantitySelectorSession? _activeQuantitySession;
 
   @override
   void initState() {
@@ -327,21 +329,20 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             SizedBox(height: 16),
             Row(
               children: [
-                IconButton(
-                  onPressed: _quantity > 1
-                      ? () => setState(() => _quantity--)
-                      : null,
-                  icon: Icon(Icons.remove_circle_outline),
+                QuantitySelector(
+                  inputKey: const ValueKey('product_qty_input'),
+                  quantity: _quantity,
+                  minQuantity: 1,
+                  showQuickMenu: true,
+                  onQuantityChanged: (newQty) async {
+                    setState(() => _quantity = newQty);
+                  },
+                  onEditingChanged: (session) {
+                    if (!mounted) return;
+                    setState(() => _activeQuantitySession = session);
+                  },
                 ),
-                Text(
-                  '$_quantity',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                IconButton(
-                  onPressed: () => setState(() => _quantity++),
-                  icon: Icon(Icons.add_circle_outline),
-                ),
-                Spacer(),
+                const Spacer(),
                 if (modules['wishlist'] == true && pdpUi.showWishlist)
                   IconButton(
                     icon: Icon(
@@ -462,32 +463,34 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             ],
           ];
 
-          if (!pdpUi.stickyAddToCart) {
-            return ListView(
-              padding: EdgeInsets.all(16),
-              children: scrollContent,
-            );
-          }
-
-          return Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.all(16),
-                  children: scrollContent,
-                ),
-              ),
-              Material(
-                elevation: 4,
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    child: SizedBox(width: double.infinity, child: addButton),
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusScope.of(context).unfocus(),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.all(16),
+                    children: scrollContent,
                   ),
                 ),
-              ),
-            ],
+                if (_activeQuantitySession != null)
+                  QuantityKeyboardBar(session: _activeQuantitySession!)
+                else if (pdpUi.stickyAddToCart)
+                  Material(
+                    elevation: 4,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        child: SizedBox(width: double.infinity, child: addButton),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           );
         },
       ),

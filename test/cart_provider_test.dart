@@ -278,4 +278,132 @@ void main() {
     expect(find.text('12'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'CartScreen keeps focused quantity input visible above keyboard and supports quick presets & Apply bar',
+    (tester) async {
+      addTearDown(() => tester.view.resetPhysicalSize());
+      addTearDown(() => tester.view.resetDevicePixelRatio());
+      addTearDown(() => tester.view.resetViewInsets());
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(390, 800);
+
+      final quantities = {'k-1': 1, 'k-2': 2, 'k-3': 1};
+      Map<String, dynamic> buildCartData() => {
+        'items': [
+          for (final entry in quantities.entries)
+            {
+              'key': entry.key,
+              'product_id': int.parse(entry.key.split('-').last),
+              'variation_id': 0,
+              'name': 'Product ${entry.key}',
+              'quantity': entry.value,
+              'price': {'raw': 50, 'formatted': '50,00€'},
+            },
+        ],
+        'totals': {
+          'subtotal': {'raw': 200, 'formatted': '200,00€'},
+          'total': {'raw': 200, 'formatted': '200,00€'},
+        },
+        'item_count': quantities.values.fold<int>(0, (a, b) => a + b),
+      };
+
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpAdapter((options) {
+          if (options.path.endsWith('/cart/update')) {
+            final body = Map<String, dynamic>.from(options.data as Map);
+            quantities[body['key'] as String] = body['quantity'] as int;
+          }
+          return _jsonReply({'data': buildCartData()});
+        });
+
+      final client = StoreFuseApiClient(
+        env: AppEnv.fromDartDefines(),
+        nonces: NonceStore()..wcNonce = 'wc-1',
+        cache: MemoryCache(),
+        dio: dio,
+      );
+
+      final router = GoRouter(
+        initialLocation: '/cart',
+        routes: [
+          GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWith((ref) async => client),
+            navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+            bootstrapProvider.overrideWith(
+              () => _StaticBootstrapNotifier(buildCartData()),
+            ),
+          ],
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Focus the 3rd item's quantity field while simulating a 320px soft keyboard.
+      final thirdQtyField = find.byKey(const ValueKey('cart_qty_input_k-3'));
+      await tester.tap(thirdQtyField);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('quantity_keyboard_bar')),
+        findsOneWidget,
+      );
+      // Verify the focused input rect is fully above the 320px keyboard (top <= 480).
+      final inputRect = tester.getRect(thirdQtyField);
+      expect(inputRect.bottom, lessThanOrEqualTo(480));
+      expect(tester.takeException(), isNull);
+
+      // Tapping quick preset "5" immediately sets quantity to 5 and closes the bar.
+      await tester.tap(find.byKey(const ValueKey('qty_preset_5')));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+
+      expect(quantities['k-3'], 5);
+      expect(find.byKey(const ValueKey('quantity_keyboard_bar')), findsNothing);
+
+      // Entering a high quantity (e.g. 125) and tapping the Apply button commits it.
+      await tester.tap(thirdQtyField);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pumpAndSettle();
+      await tester.enterText(thirdQtyField, '125');
+      await tester.tap(find.byKey(const ValueKey('qty_keyboard_apply_button')));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+
+      expect(quantities['k-3'], 125);
+      expect(find.text('125'), findsOneWidget);
+
+      // Quick-select dropdown menu works without opening the keyboard.
+      final firstMenu = find.descendant(
+        of: find.byKey(const ValueKey('qty_ctrl_k-1')),
+        matching: find.byIcon(Icons.keyboard_arrow_down),
+      );
+      await tester.scrollUntilVisible(
+        firstMenu,
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(firstMenu);
+      await tester.pumpAndSettle();
+      await tester.tap(firstMenu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('10').last);
+      await tester.pumpAndSettle();
+
+      expect(quantities['k-1'], 10);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
