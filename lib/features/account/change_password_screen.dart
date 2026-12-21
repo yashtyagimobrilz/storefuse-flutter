@@ -77,8 +77,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
               controller: _newPassword,
               decoration: InputDecoration(labelText: context.l10n.newPassword),
               obscureText: _obscure,
-              validator: (v) => v == null || v.length < 6
-                  ? context.l10n.atLeast6Characters
+              validator: (v) => v == null || v.length < 8
+                  ? context.l10n.atLeast8Characters
                   : null,
             ),
             TextFormField(

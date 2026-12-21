@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:storefuse_app/core/api/api_exception.dart';
 import 'package:storefuse_app/core/models/json_helpers.dart';
 import 'package:storefuse_app/core/models/paginated_result.dart';
+import 'package:storefuse_app/features/auth/auth_session_provider.dart';
 import 'package:storefuse_app/features/bootstrap/bootstrap_provider.dart';
 import 'package:storefuse_app/features/cart/cart_provider.dart';
 import 'package:storefuse_app/features/catalog/catalog_repository.dart';
@@ -132,6 +133,17 @@ Widget _wrapHome({
       GoRoute(
         path: '/settings/about-us',
         builder: (_, _) => const Scaffold(body: Text('ABOUT_US_ROUTE')),
+      ),
+      GoRoute(
+        path: '/auth/login',
+        builder: (_, _) => Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('COMPLETE_LOGIN'),
+            ),
+          ),
+        ),
       ),
     ],
   );
@@ -365,6 +377,7 @@ void main() {
     await tester.pumpWidget(
       _wrapHome(
         overrides: [
+          isLoggedInProvider.overrideWithValue(true),
           bootstrapProvider.overrideWith(() => _FakeBootstrapNotifier()),
           cartProvider.overrideWith(() => fakeCart),
           catalogRepositoryProvider.overrideWith(
@@ -399,6 +412,47 @@ void main() {
     await tester.tap(find.text('Details'));
     await tester.pumpAndSettle();
     expect(find.text('PDP:cell-reprogram'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('HomeScreen Add to cart requires login when guest and adds after login', (
+    tester,
+  ) async {
+    final fakeCart = _FakeCartNotifier();
+    await tester.pumpWidget(
+      _wrapHome(
+        overrides: [
+          isLoggedInProvider.overrideWithValue(false),
+          bootstrapProvider.overrideWith(() => _FakeBootstrapNotifier()),
+          cartProvider.overrideWith(() => fakeCart),
+          catalogRepositoryProvider.overrideWith(
+            (ref) => _RecordedCatalogRepository(
+              ref,
+              pages: {1: [_sampleProducts.first]},
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Add to cart'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to cart'));
+    await tester.pumpAndSettle();
+
+    expect(fakeCart.added, isEmpty);
+    expect(find.text('COMPLETE_LOGIN'), findsOneWidget);
+
+    await tester.tap(find.text('COMPLETE_LOGIN'));
+    await tester.pumpAndSettle();
+
+    expect(fakeCart.added, hasLength(1));
+    expect(fakeCart.added.first.productId, 3395);
     expect(tester.takeException(), isNull);
   });
 
@@ -755,6 +809,7 @@ void main() {
         _wrapHome(
           key: const ValueKey('intro_actions'),
           overrides: [
+            isLoggedInProvider.overrideWithValue(true),
             bootstrapProvider.overrideWith(() => _FakeBootstrapNotifier()),
             cartProvider.overrideWith(() => cart),
             catalogRepositoryProvider.overrideWith(

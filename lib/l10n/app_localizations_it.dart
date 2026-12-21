@@ -1264,4 +1264,55 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get atLeast8Characters => 'Almeno 8 caratteri';
+
+  @override
+  String get min8Characters => 'Min 8 caratteri';
+
+  @override
+  String get passwordMustBeAtLeast8Characters =>
+      'La password deve contenere almeno 8 caratteri';
+
+  @override
+  String get signInRequired => 'Accesso richiesto';
+
+  @override
+  String get signInRequiredForCartAndPurchase =>
+      'Accedi o crea un account per usare il carrello e acquistare i prodotti.';
+
+  @override
+  String get signInRequiredToCheckout =>
+      'Accedi o crea un account per completare l\'acquisto.';
+
+  @override
+  String get registrationDisabled =>
+      'La registrazione di nuovi account è attualmente disabilitata in questo negozio.';
+
+  @override
+  String get sessionCouldNotBeVerified =>
+      'Accesso riuscito, ma la sessione non può essere verificata. Controlla le impostazioni dei cookie del negozio.';
+
+  @override
+  String get haveResetLinkOrCode => 'Ho già un link o un codice di ripristino';
+
+  @override
+  String get resetLinkOrCode => 'Link o codice di ripristino';
+
+  @override
+  String get pasteResetLinkHint =>
+      'Incolla il link completo ricevuto via email o inserisci la chiave di ripristino';
+
+  @override
+  String get usernameOrEmail => 'Nome utente o email';
+
+  @override
+  String get resetKeyRequired => 'La chiave di ripristino è obbligatoria';
+
+  @override
+  String get usernameOrEmailRequired => 'Nome utente o email obbligatorio';
+
+  @override
+  String get emailViaMailApp => 'Scrivi a info@novacell.com';
 }

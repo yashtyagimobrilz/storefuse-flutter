@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../config/env.dart';
+import '../features/auth/auth_session_provider.dart';
 import '../features/bootstrap/bootstrap_provider.dart';
 import '../features/account/account_screen.dart';
 import '../features/account/addresses_screen.dart';
@@ -217,11 +218,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings/about', builder: (_, _) => AboutScreen()),
       GoRoute(path: '/settings/about-us', builder: (_, _) => AboutUsScreen()),
       GoRoute(path: '/settings/contact', builder: (_, _) => ContactScreen()),
-      GoRoute(path: '/auth/login', builder: (_, _) => LoginScreen()),
-      GoRoute(path: '/auth/register', builder: (_, _) => RegisterScreen()),
+      GoRoute(
+        path: '/auth/login',
+        builder: (_, state) => LoginScreen(
+          redirectTo: state.uri.queryParameters['redirect'],
+          requireAuthNotice: state.uri.queryParameters['require_auth'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: '/auth/register',
+        builder: (_, state) => RegisterScreen(
+          redirectTo: state.uri.queryParameters['redirect'],
+        ),
+      ),
       GoRoute(
         path: '/auth/forgot-password',
-        builder: (_, _) => ForgotPasswordScreen(),
+        builder: (_, state) => ForgotPasswordScreen(
+          initialEmail: state.uri.queryParameters['email'],
+        ),
       ),
       GoRoute(
         path: '/auth/reset-password',
@@ -234,6 +248,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final uri = state.uri;
       final modules = ref.read(bootstrapProvider).valueOrNull?.modules ?? {};
+      final sessionAsync = ref.read(authSessionProvider);
+      final sessionLoaded = sessionAsync.hasValue;
+      final loggedIn = sessionAsync.valueOrNull?['logged_in'] == true;
       const routeModules = {
         '/cart/checkout': 'checkout',
         '/checkout': 'checkout',
@@ -253,6 +270,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             modules[entry.value] == false) {
           return '/unavailable';
         }
+      }
+      if (sessionLoaded &&
+          !loggedIn &&
+          (uri.path == '/cart/checkout' || uri.path == '/checkout')) {
+        return Uri(
+          path: '/auth/login',
+          queryParameters: {'redirect': '/cart/checkout', 'require_auth': '1'},
+        ).toString();
+      }
+      if (sessionLoaded &&
+          loggedIn &&
+          (uri.path == '/auth/login' || uri.path == '/auth/register')) {
+        final target = uri.queryParameters['redirect'];
+        return (target != null && target.isNotEmpty) ? target : '/account';
       }
       if (uri.scheme == env.deepLinkScheme) {
         if (uri.host == 'reset') {
@@ -282,6 +313,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         if (uri.host == 'cart') {
           return '/cart';
         }
+      }
+      final storeHost = Uri.tryParse(env.bridgeBaseUrl)?.host;
+      if ((uri.scheme == 'http' || uri.scheme == 'https') &&
+          storeHost != null &&
+          uri.host == storeHost &&
+          uri.queryParameters.containsKey('key') &&
+          uri.queryParameters.containsKey('login') &&
+          (uri.path.contains('wp-login.php') ||
+              uri.path.contains('lost-password') ||
+              uri.path.contains('reset'))) {
+        return Uri(
+          path: '/auth/reset-password',
+          queryParameters: {
+            'key': uri.queryParameters['key']!,
+            'login': uri.queryParameters['login']!,
+          },
+        ).toString();
       }
       return null;
     },

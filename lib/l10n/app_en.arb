@@ -554,5 +554,20 @@
         "type": "int"
       }
     }
-  }
+  },
+  "atLeast8Characters": "At least 8 characters",
+  "min8Characters": "Min 8 characters",
+  "passwordMustBeAtLeast8Characters": "Password must be at least 8 characters",
+  "signInRequired": "Sign in required",
+  "signInRequiredForCartAndPurchase": "Please sign in or create an account to use your cart and buy products.",
+  "signInRequiredToCheckout": "Please sign in or create an account to complete your purchase.",
+  "registrationDisabled": "New account registration is currently disabled on this store.",
+  "sessionCouldNotBeVerified": "Sign-in succeeded, but your session could not be verified. Please check store cookie settings.",
+  "haveResetLinkOrCode": "I have a reset link or code",
+  "resetLinkOrCode": "Reset link or code",
+  "pasteResetLinkHint": "Paste the full reset link from your email or enter the reset key",
+  "usernameOrEmail": "Username or email",
+  "resetKeyRequired": "Reset key is required",
+  "usernameOrEmailRequired": "Username or email is required",
+  "emailViaMailApp": "Email info@novacell.com"
 }

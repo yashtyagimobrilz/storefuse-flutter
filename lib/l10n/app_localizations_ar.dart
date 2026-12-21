@@ -1265,4 +1265,56 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get atLeast8Characters => '8 أحرف على الأقل';
+
+  @override
+  String get min8Characters => '8 أحرف على الأقل';
+
+  @override
+  String get passwordMustBeAtLeast8Characters =>
+      'يجب ألا تقل كلمة المرور عن 8 أحرف';
+
+  @override
+  String get signInRequired => 'تسجيل الدخول مطلوب';
+
+  @override
+  String get signInRequiredForCartAndPurchase =>
+      'يرجى تسجيل الدخول أو إنشاء حساب لاستخدام سلة التسوق وشراء المنتجات.';
+
+  @override
+  String get signInRequiredToCheckout =>
+      'يرجى تسجيل الدخول أو إنشاء حساب لإتمام عملية الشراء.';
+
+  @override
+  String get registrationDisabled =>
+      'تسجيل الحسابات الجديدة معطّل حالياً في هذا المتجر.';
+
+  @override
+  String get sessionCouldNotBeVerified =>
+      'تم تسجيل الدخول، ولكن تعذر التحقق من الجلسة. يرجى التحقق من إعدادات ملفات تعريف الارتباط.';
+
+  @override
+  String get haveResetLinkOrCode => 'لدي رابط أو رمز لإعادة التعيين';
+
+  @override
+  String get resetLinkOrCode => 'رابط أو رمز إعادة التعيين';
+
+  @override
+  String get pasteResetLinkHint =>
+      'الصق رابط إعادة التعيين الكامل من بريدك أو أدخل رمز إعادة التعيين';
+
+  @override
+  String get usernameOrEmail => 'اسم المستخدم أو البريد الإلكتروني';
+
+  @override
+  String get resetKeyRequired => 'مفتاح إعادة التعيين مطلوب';
+
+  @override
+  String get usernameOrEmailRequired =>
+      'اسم المستخدم أو البريد الإلكتروني مطلوب';
+
+  @override
+  String get emailViaMailApp => 'راسل info@novacell.com';
 }

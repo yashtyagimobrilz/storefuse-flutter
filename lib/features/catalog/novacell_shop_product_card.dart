@@ -8,6 +8,7 @@ import '../../core/models/json_helpers.dart';
 import '../../core/theme/store_colors.dart';
 import '../../core/ui/show_store_error.dart';
 import '../../l10n/l10n_context.dart';
+import '../auth/auth_session_provider.dart';
 import '../bootstrap/app_ui_config.dart';
 import '../bootstrap/bootstrap_provider.dart';
 import '../cart/cart_provider.dart';
@@ -146,6 +147,15 @@ class _NovacellShopProductCardState
 
   Future<void> _addToCart(_ShopProductInfo info) async {
     if (_adding) return;
+    if (!ref.read(isLoggedInProvider)) {
+      final authenticated = await context.push<bool>(
+        '/auth/login?require_auth=1',
+      );
+      if (!mounted ||
+          (authenticated != true && !ref.read(isLoggedInProvider))) {
+        return;
+      }
+    }
     setState(() => _adding = true);
     try {
       await ref

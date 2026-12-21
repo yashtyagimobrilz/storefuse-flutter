@@ -1259,4 +1259,55 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get atLeast8Characters => 'At least 8 characters';
+
+  @override
+  String get min8Characters => 'Min 8 characters';
+
+  @override
+  String get passwordMustBeAtLeast8Characters =>
+      'Password must be at least 8 characters';
+
+  @override
+  String get signInRequired => 'Sign in required';
+
+  @override
+  String get signInRequiredForCartAndPurchase =>
+      'Please sign in or create an account to use your cart and buy products.';
+
+  @override
+  String get signInRequiredToCheckout =>
+      'Please sign in or create an account to complete your purchase.';
+
+  @override
+  String get registrationDisabled =>
+      'New account registration is currently disabled on this store.';
+
+  @override
+  String get sessionCouldNotBeVerified =>
+      'Sign-in succeeded, but your session could not be verified. Please check store cookie settings.';
+
+  @override
+  String get haveResetLinkOrCode => 'I have a reset link or code';
+
+  @override
+  String get resetLinkOrCode => 'Reset link or code';
+
+  @override
+  String get pasteResetLinkHint =>
+      'Paste the full reset link from your email or enter the reset key';
+
+  @override
+  String get usernameOrEmail => 'Username or email';
+
+  @override
+  String get resetKeyRequired => 'Reset key is required';
+
+  @override
+  String get usernameOrEmailRequired => 'Username or email is required';
+
+  @override
+  String get emailViaMailApp => 'Email info@novacell.com';
 }

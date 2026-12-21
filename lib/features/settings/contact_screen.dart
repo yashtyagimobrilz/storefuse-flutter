@@ -338,6 +338,22 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
             icon: const Icon(Icons.refresh, size: 18),
             label: Text(l10n.retry),
           ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () async {
+              final opened = await _launchExternal(
+                Uri(scheme: 'mailto', path: novacellContactEmail),
+              );
+              if (!opened && context.mounted) {
+                SnackBarHelper.showMessage(
+                  context,
+                  l10n.contactFormOpenEmailError,
+                );
+              }
+            },
+            icon: const Icon(Icons.email_outlined, size: 18),
+            label: Text(l10n.emailViaMailApp),
+          ),
         ],
       ),
       data: (form) {

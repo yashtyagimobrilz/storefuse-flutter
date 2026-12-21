@@ -7,13 +7,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/models/json_helpers.dart';
 import '../../core/widgets/error_view.dart';
 import '../bootstrap/bootstrap_provider.dart';
 import 'auth_repository.dart';
-import 'auth_session_provider.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.redirectTo});
+
+  final String? redirectTo;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -31,6 +33,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _loading = false;
   StoreFuseApiException? _error;
 
+  static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
   @override
   void dispose() {
     _firstName.dispose();
@@ -42,7 +46,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_loading || !_formKey.currentState!.validate()) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -56,10 +60,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             firstName: _firstName.text.trim(),
             lastName: _lastName.text.trim(),
           );
-      ref.invalidate(authSessionProvider);
-      if (mounted) context.go('/account');
+      if (!mounted) return;
+      final target = widget.redirectTo;
+      if (target != null && target.isNotEmpty) {
+        context.go(target);
+      } else if (context.canPop()) {
+        context.pop(true);
+      } else {
+        context.go('/account');
+      }
     } on StoreFuseApiException catch (e) {
-      setState(() => _error = e);
+      if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -67,6 +78,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final allowRegistration = asJsonMap(
+          ref.watch(bootstrapProvider).valueOrNull?.statusData?['features'],
+        )?['registration'] !=
+        false;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(title: Text(context.l10n.createAccount)),
@@ -115,8 +131,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
               ),
               const SizedBox(height: 24),
+              if (!allowRegistration) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    context.l10n.registrationDisabled,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
               if (_error != null) ...[
-                ErrorView.fromException(_error!),
+                InlineErrorBanner.fromException(_error!),
                 const SizedBox(height: 16),
               ],
               Row(
@@ -124,21 +157,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: _firstName,
+                      enabled: allowRegistration,
                       decoration: InputDecoration(
                         labelText: context.l10n.firstName,
                         prefixIcon: const Icon(Icons.person_outline),
                       ),
                       textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: TextFormField(
                       controller: _lastName,
+                      enabled: allowRegistration,
                       decoration: InputDecoration(
                         labelText: context.l10n.lastName,
                       ),
                       textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
                     ),
                   ),
                 ],
@@ -146,26 +183,30 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _email,
+                enabled: allowRegistration,
                 decoration: InputDecoration(
                   labelText: context.l10n.email,
                   hintText: 'you@example.com',
                   prefixIcon: const Icon(Icons.email_outlined),
                 ),
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
                 textDirection: TextDirection.ltr,
                 validator: (v) {
                   final t = v?.trim() ?? '';
                   if (t.isEmpty) return context.l10n.emailRequired;
-                  if (!t.contains('@')) return context.l10n.invalidEmail;
+                  if (!_emailRegex.hasMatch(t)) return context.l10n.invalidEmail;
                   return null;
                 },
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _password,
+                enabled: allowRegistration,
                 decoration: InputDecoration(
                   labelText: context.l10n.password,
-                  hintText: context.l10n.atLeast6Characters,
+                  hintText: context.l10n.atLeast8Characters,
                   prefixIcon: const Icon(Icons.lock_outline),
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -178,13 +219,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                 ),
                 obscureText: _obscure,
-                validator: (v) => (v == null || v.length < 6)
-                    ? context.l10n.min6Characters
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.newPassword],
+                validator: (v) => (v == null || v.length < 8)
+                    ? context.l10n.min8Characters
                     : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _confirm,
+                enabled: allowRegistration,
                 decoration: InputDecoration(
                   labelText: context.l10n.confirmPassword,
                   hintText: context.l10n.reEnterYourPassword,
@@ -201,6 +245,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                 ),
                 obscureText: _obscureConfirm,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
                 validator: (v) => v != _password.text
                     ? context.l10n.passwordsMustMatch
                     : null,
@@ -209,7 +255,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               LoadingButton(
                 label: context.l10n.createAccount,
                 loading: _loading,
-                onPressed: _submit,
+                onPressed: allowRegistration ? _submit : null,
               ),
               const SizedBox(height: 24),
               Row(
@@ -222,7 +268,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                   ),
                   GestureDetector(
-                    onTap: () => context.pop(),
+                    onTap: () {
+                      if (context.canPop()) {
+                        context.pop(false);
+                      } else {
+                        context.go('/auth/login');
+                      }
+                    },
                     child: Text(
                       context.l10n.signIn,
                       style: const TextStyle(

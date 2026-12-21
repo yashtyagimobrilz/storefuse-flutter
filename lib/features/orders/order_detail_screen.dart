@@ -1,6 +1,7 @@
 import '../../l10n/l10n_context.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_exception.dart';
@@ -12,6 +13,7 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/order_status_badge.dart';
 import '../../core/widgets/order_tracking_timeline.dart';
+import '../auth/auth_session_provider.dart';
 import '../cart/cart_provider.dart';
 import '../bootstrap/bootstrap_provider.dart';
 import 'orders_repository.dart';
@@ -158,6 +160,16 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     ),
                   OutlinedButton(
                     onPressed: () async {
+                      if (!ref.read(isLoggedInProvider)) {
+                        final authenticated = await context.push<bool>(
+                          '/auth/login?require_auth=1',
+                        );
+                        if (!context.mounted ||
+                            (authenticated != true &&
+                                !ref.read(isLoggedInProvider))) {
+                          return;
+                        }
+                      }
                       try {
                         await ref
                             .read(ordersRepositoryProvider)

@@ -1,6 +1,5 @@
 import '../../l10n/l10n_context.dart';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,23 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../core/providers/providers.dart';
 import '../cart/cart_provider.dart';
+
+/// Builds a same-origin auto-submitting POST form document for the checkout
+/// handoff token so WebViews send the store's `Origin` and `Sec-Fetch-Site:
+/// same-origin` headers rather than `Origin: null` from a blank context.
+@visibleForTesting
+String buildCheckoutHandoffHtml(Uri uri, String handoffToken) {
+  const escape = HtmlEscape(HtmlEscapeMode.attribute);
+  final action = escape.convert(uri.toString());
+  final token = escape.convert(handoffToken);
+  return '<!doctype html><html><body>'
+      '<form id="storefuse-handoff" method="POST" action="$action" '
+      'enctype="application/x-www-form-urlencoded">'
+      '<input type="hidden" name="token" value="$token">'
+      '</form>'
+      '<script>document.getElementById("storefuse-handoff").submit();</script>'
+      '</body></html>';
+}
 
 enum _CheckoutWebError {
   loadFailed,
@@ -105,7 +121,10 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
             return NavigationDecision.navigate;
           },
           onPageFinished: (url) {
-            _maybeComplete(_localUrl(Uri.parse(url)));
+            final parsed = Uri.tryParse(url);
+            if (parsed != null) {
+              _maybeComplete(_localUrl(parsed));
+            }
           },
         ),
       );
@@ -121,17 +140,12 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
         }
         return;
       }
-      if (widget.handoffToken != null) {
+      final handoffToken = widget.handoffToken;
+      if (handoffToken != null && handoffToken.isNotEmpty) {
         await WebViewCookieManager().clearCookies();
-        await _controller.loadRequest(
-          uri,
-          method: LoadRequestMethod.post,
-          headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-          body: Uint8List.fromList(
-            utf8.encode(
-              'token=${Uri.encodeQueryComponent(widget.handoffToken!)}',
-            ),
-          ),
+        await _controller.loadHtmlString(
+          buildCheckoutHandoffHtml(uri, handoffToken),
+          baseUrl: '${uri.origin}/',
         );
       } else {
         await _controller.loadRequest(uri);

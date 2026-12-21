@@ -4,6 +4,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/api/storefuse_client.dart' show StoreFuseApiClient;
 import '../../core/models/json_helpers.dart';
 import '../../core/providers/providers.dart';
+import '../auth/auth_session_provider.dart';
 import '../bootstrap/bootstrap_provider.dart';
 
 class CartState {
@@ -41,10 +42,23 @@ class CartState {
 class CartNotifier extends Notifier<CartState> {
   @override
   CartState build() {
+    final loggedIn = ref.watch(isLoggedInProvider);
+    if (!loggedIn) return const CartState();
     final bootstrapCart = ref.watch(
       bootstrapProvider.select((s) => s.valueOrNull?.cartData),
     );
     return CartState(data: bootstrapCart);
+  }
+
+  void _requireAuthenticated() {
+    if (!ref.read(isLoggedInProvider)) {
+      throw StoreFuseApiException(
+        message:
+            'Please sign in or create an account to use your cart and buy products.',
+        code: 'auth_required',
+        status: 401,
+      );
+    }
   }
 
   Future<StoreFuseApiClient> _client() async {
@@ -66,6 +80,10 @@ class CartNotifier extends Notifier<CartState> {
   }
 
   Future<void> refresh() async {
+    if (!ref.read(isLoggedInProvider)) {
+      state = const CartState();
+      return;
+    }
     state = state.copyWith(loading: true, error: null);
     try {
       final cart = (await _withNonceRecovery(
@@ -106,6 +124,7 @@ class CartNotifier extends Notifier<CartState> {
     int quantity = 1,
     int? variationId,
   }) async {
+    _requireAuthenticated();
     state = state.copyWith(loading: true, error: null);
     try {
       final existing = _findMatchingLine(
@@ -140,6 +159,7 @@ class CartNotifier extends Notifier<CartState> {
   }
 
   Future<void> updateLine({required String key, required int quantity}) async {
+    _requireAuthenticated();
     state = state.copyWith(loading: true, error: null);
     try {
       final cart = await _withNonceRecovery((client) async {
@@ -160,6 +180,7 @@ class CartNotifier extends Notifier<CartState> {
   }
 
   Future<void> removeLine(String key) async {
+    _requireAuthenticated();
     state = state.copyWith(loading: true, error: null);
     try {
       final cart = await _withNonceRecovery(
@@ -174,14 +195,24 @@ class CartNotifier extends Notifier<CartState> {
   }
 
   Future<void> applyCoupon(String code) async {
-    final client = await _client();
-    final cart = (await client.cartApplyCoupon(code)).data;
+    _requireAuthenticated();
+    final cart = await _withNonceRecovery((client) async {
+      if (client.nonces.wcNonce == null) {
+        await client.bootstrapNonces();
+      }
+      return (await client.cartApplyCoupon(code)).data;
+    });
     state = CartState(data: cart);
   }
 
   Future<void> removeCoupon(String code) async {
-    final client = await _client();
-    final cart = (await client.cartRemoveCoupon(code)).data;
+    _requireAuthenticated();
+    final cart = await _withNonceRecovery((client) async {
+      if (client.nonces.wcNonce == null) {
+        await client.bootstrapNonces();
+      }
+      return (await client.cartRemoveCoupon(code)).data;
+    });
     state = CartState(data: cart);
   }
 }

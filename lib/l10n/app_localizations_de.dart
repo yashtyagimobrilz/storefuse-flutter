@@ -1269,4 +1269,57 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get atLeast8Characters => 'Mindestens 8 Zeichen';
+
+  @override
+  String get min8Characters => 'Min. 8 Zeichen';
+
+  @override
+  String get passwordMustBeAtLeast8Characters =>
+      'Das Passwort muss mindestens 8 Zeichen lang sein';
+
+  @override
+  String get signInRequired => 'Anmeldung erforderlich';
+
+  @override
+  String get signInRequiredForCartAndPurchase =>
+      'Bitte melde dich an oder erstelle ein Konto, um den Warenkorb zu nutzen und Produkte zu kaufen.';
+
+  @override
+  String get signInRequiredToCheckout =>
+      'Bitte melde dich an oder erstelle ein Konto, um deinen Einkauf abzuschließen.';
+
+  @override
+  String get registrationDisabled =>
+      'Die Registrierung neuer Konten ist in diesem Shop derzeit deaktiviert.';
+
+  @override
+  String get sessionCouldNotBeVerified =>
+      'Anmeldung erfolgreich, aber deine Sitzung konnte nicht bestätigt werden. Bitte prüfe die Cookie-Einstellungen des Shops.';
+
+  @override
+  String get haveResetLinkOrCode =>
+      'Ich habe einen Link oder Code zum Zurücksetzen';
+
+  @override
+  String get resetLinkOrCode => 'Link oder Code zum Zurücksetzen';
+
+  @override
+  String get pasteResetLinkHint =>
+      'Füge den vollständigen Link aus deiner E-Mail ein oder gib den Schlüssel ein';
+
+  @override
+  String get usernameOrEmail => 'Benutzername oder E-Mail';
+
+  @override
+  String get resetKeyRequired => 'Schlüssel zum Zurücksetzen ist erforderlich';
+
+  @override
+  String get usernameOrEmailRequired =>
+      'Benutzername oder E-Mail ist erforderlich';
+
+  @override
+  String get emailViaMailApp => 'E-Mail an info@novacell.com';
 }

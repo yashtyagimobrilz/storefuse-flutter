@@ -38,9 +38,11 @@ class StoreFuseApiClient {
       InterceptorsWrapper(
         onRequest: (options, handler) {
           options.cancelToken ??= _sessionRequests;
-          final wp = nonces.wpNonce;
-          if (wp != null && wp.isNotEmpty) {
-            options.headers['X-WP-Nonce'] = wp;
+          if (options.path != '/auth/nonce') {
+            final wp = nonces.wpNonce;
+            if (wp != null && wp.isNotEmpty) {
+              options.headers['X-WP-Nonce'] = wp;
+            }
           }
           if (_isNoStorePath(options.path)) {
             options.headers['Cache-Control'] = 'no-store';
@@ -307,6 +309,7 @@ class StoreFuseApiClient {
     cache.clear();
     await _sessionStorage.delete('checkout_attempt');
     await _sessionStorage.delete('last_order_key');
+    await _sessionStorage.delete('last_order_id');
   }
 
   static String generateIdempotencyKey() {

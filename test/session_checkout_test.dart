@@ -8,6 +8,7 @@ import 'package:storefuse_app/core/api/storefuse_client.dart';
 import 'package:storefuse_app/core/cache/memory_cache.dart';
 import 'package:storefuse_app/core/session/nonce_store.dart';
 import 'package:storefuse_app/core/session/secure_cookie_storage.dart';
+import 'package:storefuse_app/features/checkout/checkout_webview_screen.dart';
 
 class FakeTransport implements HttpClientAdapter {
   FakeTransport(this.reply);
@@ -128,5 +129,20 @@ void main() {
     expect(await dev.read('cookie'), 'secret');
     expect(await prod.read('cookie'), isNull);
     expect(await other.read('cookie'), isNull);
+  });
+  test('buildCheckoutHandoffHtml builds escaped POST form for store origin', () {
+    final html = buildCheckoutHandoffHtml(
+      Uri.parse('https://novapp.mobrilz.ai/?storefuse_checkout=1&a="x"'),
+      'tok"en<1>&2',
+    );
+    expect(html, contains('method="POST"'));
+    expect(
+      html,
+      contains(
+        'action="https://novapp.mobrilz.ai/?storefuse_checkout=1&amp;a=%22x%22"',
+      ),
+    );
+    expect(html, contains('name="token" value="tok&quot;en&lt;1&gt;&amp;2"'));
+    expect(html, contains('submit();'));
   });
 }

@@ -13,6 +13,7 @@ import 'package:storefuse_app/core/cache/memory_cache.dart';
 import 'package:storefuse_app/core/providers/providers.dart';
 import 'package:storefuse_app/core/session/nonce_store.dart';
 import 'package:storefuse_app/core/widgets/app_scaffold.dart';
+import 'package:storefuse_app/features/auth/auth_session_provider.dart';
 import 'package:storefuse_app/features/bootstrap/bootstrap_provider.dart';
 import 'package:storefuse_app/features/catalog/storefront_providers.dart';
 import 'package:storefuse_app/features/settings/about_screen.dart';
@@ -493,6 +494,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          isLoggedInProvider.overrideWithValue(false),
           bootstrapProvider.overrideWith(_FakeBootstrapNotifier.new),
           navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
           apiClientProvider.overrideWith((ref) async => fakeClient),
@@ -631,6 +633,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          isLoggedInProvider.overrideWithValue(false),
           bootstrapProvider.overrideWith(_FakeBootstrapNotifier.new),
           navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
           apiClientProvider.overrideWith((ref) async => fakeClient),

@@ -36,7 +36,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (ref.read(isLoggedInProvider)) {
+      _load();
+    } else {
+      _loading = false;
+    }
   }
 
   Future<void> _load() async {
@@ -56,6 +60,42 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(isLoggedInProvider, (prev, next) {
+      if (prev != true && next == true) {
+        _load();
+      }
+    });
+
+    final loggedIn = ref.watch(isLoggedInProvider);
+    if (!loggedIn) {
+      final session = ref.watch(authSessionProvider);
+      return AppScaffold(
+        title: context.l10n.checkout,
+        body: session.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) {
+            if (e is AuthSessionUnavailableException) {
+              return ErrorView(
+                message: e.localizedMessage(context),
+                isOffline: e.isOffline,
+                onRetry: () => ref.invalidate(authSessionProvider),
+              );
+            }
+            return ErrorView(
+              message: e.toString(),
+              onRetry: () => ref.invalidate(authSessionProvider),
+            );
+          },
+          data: (_) => MandatoryAuthGate(
+            icon: Icons.lock_outline,
+            title: context.l10n.signInRequired,
+            message: context.l10n.signInRequiredToCheckout,
+            redirectTo: '/cart/checkout',
+          ),
+        ),
+      );
+    }
+
     final headless =
         ref.watch(bootstrapProvider).valueOrNull?.headlessCheckout ?? false;
 
@@ -67,7 +107,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ? ErrorView.fromException(_error!, onRetry: _load)
           : headless &&
                 _config?['native_fields_supported'] != false &&
-                _config?['requires_login'] != true
+                (_config?['requires_login'] != true || loggedIn)
           ? _HeadlessCheckoutForm(config: _config ?? {})
           : _RedirectCheckout(
               label: _config?['checkout_redirect_label']?.toString(),
@@ -76,11 +116,60 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 }
 
-class _RedirectCheckout extends ConsumerWidget {
+class _RedirectCheckout extends ConsumerStatefulWidget {
   const _RedirectCheckout({this.label});
   final String? label;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_RedirectCheckout> createState() => _RedirectCheckoutState();
+}
+
+class _RedirectCheckoutState extends ConsumerState<_RedirectCheckout> {
+  bool _launching = false;
+
+  Future<void> _openWebCheckout() async {
+    if (_launching) return;
+    setState(() => _launching = true);
+    try {
+      final client = await ref.read(apiClientProvider.future);
+      if (client.nonces.wcNonce == null) {
+        await client.bootstrapNonces();
+      }
+      final data = (await client.checkoutRedirectUrl()).data;
+      final url =
+          data['redirect_url'] as String? ??
+          data['checkout_url'] as String? ??
+          data['url'] as String?;
+      if (url == null || url.isEmpty) {
+        throw StoreFuseApiException(
+          message: 'No checkout URL returned.',
+          code: 'no_checkout_url',
+        );
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => CheckoutWebViewScreen(
+            initialUrl: data['handoff_url']?.toString() ?? url,
+            handoffToken: data['handoff_token']?.toString(),
+            paymentOrigins: (data['payment_origins'] as List? ?? [])
+                .cast<String>(),
+          ),
+        ),
+      );
+      if (mounted) {
+        await ref.read(cartProvider.notifier).refresh();
+      }
+    } on StoreFuseApiException catch (e) {
+      if (!mounted) return;
+      SnackBarHelper.showException(context, e);
+    } finally {
+      if (mounted) setState(() => _launching = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.all(24),
@@ -92,41 +181,10 @@ class _RedirectCheckout extends ConsumerWidget {
               context.l10n.completePurchaseSecurely,
             ),
             SizedBox(height: 16),
-            FilledButton(
-              onPressed: () async {
-                try {
-                  final client = await ref.read(apiClientProvider.future);
-                  if (client.nonces.wcNonce == null) {
-                    await client.bootstrapNonces();
-                  }
-                  final data = (await client.checkoutRedirectUrl()).data;
-                  final url =
-                      data['redirect_url'] as String? ??
-                      data['checkout_url'] as String? ??
-                      data['url'] as String?;
-                  if (url == null || url.isEmpty) {
-                    throw StoreFuseApiException(
-                      message: 'No checkout URL returned.',
-                      code: 'no_checkout_url',
-                    );
-                  }
-                  if (!context.mounted) return;
-                  await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(
-                      builder: (_) => CheckoutWebViewScreen(
-                        initialUrl: data['handoff_url']?.toString() ?? url,
-                        handoffToken: data['handoff_token']?.toString(),
-                        paymentOrigins: (data['payment_origins'] as List? ?? [])
-                            .cast<String>(),
-                      ),
-                    ),
-                  );
-                } on StoreFuseApiException catch (e) {
-                  if (!context.mounted) return;
-                  SnackBarHelper.showException(context, e);
-                }
-              },
-              child: Text(label ?? context.l10n.continueToCheckout),
+            LoadingButton(
+              label: widget.label ?? context.l10n.continueToCheckout,
+              loading: _launching,
+              onPressed: _openWebCheckout,
             ),
           ],
         ),

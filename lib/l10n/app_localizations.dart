@@ -2364,6 +2364,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{0 pieces} =1{1 piece} other{{count} pieces}}'**
   String pieceCount(int count);
+
+  /// No description provided for @atLeast8Characters.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get atLeast8Characters;
+
+  /// No description provided for @min8Characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Min 8 characters'**
+  String get min8Characters;
+
+  /// No description provided for @passwordMustBeAtLeast8Characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 8 characters'**
+  String get passwordMustBeAtLeast8Characters;
+
+  /// No description provided for @signInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in required'**
+  String get signInRequired;
+
+  /// No description provided for @signInRequiredForCartAndPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in or create an account to use your cart and buy products.'**
+  String get signInRequiredForCartAndPurchase;
+
+  /// No description provided for @signInRequiredToCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in or create an account to complete your purchase.'**
+  String get signInRequiredToCheckout;
+
+  /// No description provided for @registrationDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'New account registration is currently disabled on this store.'**
+  String get registrationDisabled;
+
+  /// No description provided for @sessionCouldNotBeVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in succeeded, but your session could not be verified. Please check store cookie settings.'**
+  String get sessionCouldNotBeVerified;
+
+  /// No description provided for @haveResetLinkOrCode.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a reset link or code'**
+  String get haveResetLinkOrCode;
+
+  /// No description provided for @resetLinkOrCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset link or code'**
+  String get resetLinkOrCode;
+
+  /// No description provided for @pasteResetLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the full reset link from your email or enter the reset key'**
+  String get pasteResetLinkHint;
+
+  /// No description provided for @usernameOrEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or email'**
+  String get usernameOrEmail;
+
+  /// No description provided for @resetKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset key is required'**
+  String get resetKeyRequired;
+
+  /// No description provided for @usernameOrEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or email is required'**
+  String get usernameOrEmailRequired;
+
+  /// No description provided for @emailViaMailApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Email info@novacell.com'**
+  String get emailViaMailApp;
 }
 
 class _AppLocalizationsDelegate

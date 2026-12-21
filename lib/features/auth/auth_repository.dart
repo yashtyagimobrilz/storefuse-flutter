@@ -1,8 +1,7 @@
-import 'dart:developer';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../core/api/storefuse_client.dart' show StoreFuseApiClient;
 import '../../core/models/json_helpers.dart';
 import '../../core/providers/providers.dart';
@@ -22,6 +21,26 @@ class AuthRepository {
 
   Future<StoreFuseApiClient> _client() => ref.read(apiClientProvider.future);
 
+  Future<void> _finalizeAuthenticatedSession(StoreFuseApiClient client) async {
+    final me = (await client.authMe()).data;
+    if (me['logged_in'] != true) {
+      throw StoreFuseApiException(
+        message: 'Sign-in succeeded, but your session could not be verified.',
+        code: 'session_not_verified',
+        status: 401,
+      );
+    }
+    ref.invalidate(authSessionProvider);
+    await ref.read(authSessionProvider.future);
+    await ref.read(cartProvider.notifier).refresh();
+    try {
+      await ref.read(wishlistIdsProvider.notifier).refresh();
+    } catch (_) {
+      // Wishlist module may be disabled on the store.
+    }
+    await _registerPushTokenIfConfigured(client);
+  }
+
   Future<void> login({
     required String email,
     required String password,
@@ -29,19 +48,12 @@ class AuthRepository {
   }) async {
     final client = await _client();
     await client.bootstrapNonces();
-    final response = await client.authLogin({
+    await client.authLogin({
       'email': email,
       'password': password,
       'remember': remember,
     });
-    log(
-      "The is the respons of the login api call: ${response.data.toString()}",
-    );
-    await client.authMe();
-    ref.invalidate(authSessionProvider);
-    await ref.read(cartProvider.notifier).refresh();
-    ref.read(wishlistIdsProvider.notifier).refresh();
-    await _registerPushTokenIfConfigured(client);
+    await _finalizeAuthenticatedSession(client);
   }
 
   Future<void> register({
@@ -52,18 +64,17 @@ class AuthRepository {
   }) async {
     final client = await _client();
     await client.bootstrapNonces();
-    final response = await client.authRegister({
+    final trimmedFirst = firstName?.trim();
+    final trimmedLast = lastName?.trim();
+    await client.authRegister({
       'email': email,
       'password': password,
-      'first_name': ?firstName,
-      'last_name': ?lastName,
+      if (trimmedFirst != null && trimmedFirst.isNotEmpty)
+        'first_name': trimmedFirst,
+      if (trimmedLast != null && trimmedLast.isNotEmpty)
+        'last_name': trimmedLast,
     });
-    log(response.toString());
-    await client.authMe();
-    ref.invalidate(authSessionProvider);
-    await ref.read(cartProvider.notifier).refresh();
-    ref.read(wishlistIdsProvider.notifier).refresh();
-    await _registerPushTokenIfConfigured(client);
+    await _finalizeAuthenticatedSession(client);
   }
 
   Future<void> _registerPushTokenIfConfigured(StoreFuseApiClient client) async {
@@ -101,6 +112,11 @@ class AuthRepository {
       await client.authLogout();
     } finally {
       await client.clearSessionCookies();
+      try {
+        await client.bootstrapNonces();
+      } catch (_) {
+        // Offline logout still clears local cookies and session state.
+      }
       ref.invalidate(authSessionProvider);
       ref.invalidate(wishlistIdsProvider);
       await ref.read(cartProvider.notifier).refresh();

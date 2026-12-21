@@ -10,10 +10,12 @@ import '../../core/routing/store_href.dart';
 import '../../core/ui/show_store_error.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/empty_state_view.dart';
+import '../../core/widgets/error_view.dart';
 import '../../core/widgets/guest_login_prompt.dart';
 import '../../core/widgets/cached_thumbnail.dart';
 import '../../core/widgets/price_text.dart';
 import '../../core/widgets/quantity_selector.dart';
+import '../auth/auth_session_provider.dart';
 import '../bootstrap/app_ui_config.dart';
 import '../bootstrap/bootstrap_provider.dart';
 import 'cart_provider.dart';
@@ -297,6 +299,35 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loggedIn = ref.watch(isLoggedInProvider);
+    if (!loggedIn) {
+      final session = ref.watch(authSessionProvider);
+      return AppScaffold(
+        title: context.l10n.cart,
+        body: session.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) {
+            if (e is AuthSessionUnavailableException) {
+              return ErrorView(
+                message: e.localizedMessage(context),
+                isOffline: e.isOffline,
+                onRetry: () => ref.invalidate(authSessionProvider),
+              );
+            }
+            return ErrorView(
+              message: e.toString(),
+              onRetry: () => ref.invalidate(authSessionProvider),
+            );
+          },
+          data: (_) => MandatoryAuthGate(
+            icon: Icons.shopping_cart_outlined,
+            title: context.l10n.signInRequired,
+            message: context.l10n.signInRequiredForCartAndPurchase,
+          ),
+        ),
+      );
+    }
+
     final cart = ref.watch(cartProvider);
     final data = cart.data;
     final items = asJsonList(data?['items']);

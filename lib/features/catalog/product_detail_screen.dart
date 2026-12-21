@@ -183,6 +183,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               : <JsonMap>[];
 
           Future<void> addToCart() async {
+            if (!ref.read(isLoggedInProvider)) {
+              final authenticated = await context.push<bool>(
+                '/auth/login?require_auth=1',
+              );
+              if (!context.mounted ||
+                  (authenticated != true && !ref.read(isLoggedInProvider))) {
+                return;
+              }
+            }
             try {
               await ref
                   .read(cartProvider.notifier)
@@ -356,8 +365,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     ),
                     onPressed: () async {
                       if (!ref.read(isLoggedInProvider)) {
-                        if (context.mounted) context.push('/auth/login');
-                        return;
+                        final authenticated = await context.push<bool>(
+                          '/auth/login?require_auth=1',
+                        );
+                        if (!context.mounted ||
+                            (authenticated != true &&
+                                !ref.read(isLoggedInProvider))) {
+                          return;
+                        }
                       }
                       try {
                         final inList =

@@ -376,5 +376,20 @@
   "contactDistributorsOtherNote": "Weitere Produktlinien & Ausland: Novacell Biotech Company Srl — Via Mauro Macchi 27, 20124 Mailand, Tel. +39 02 4775 0809, info@novacell.com",
   "homeNovacellIntro": "Novacell Biotech Company Srl wurde gegründet, um integrative Behandlungen in den Bereichen Onkologie, Neurodegeneration, Anti-Aging sowie allgemein für Prävention und Wohlbefinden zu erforschen. In Zusammenarbeit mit führenden Instituten und Dr. Pier Mario Biava entwickelt Novacell innovative Nahrungsergänzungsmittel und Dermokosmetik.",
   "cartItemsLabel": "Artikel",
-  "pieceCount": "{count, plural, =0{0 Stück} =1{1 Stück} other{{count} Stück}}"
+  "pieceCount": "{count, plural, =0{0 Stück} =1{1 Stück} other{{count} Stück}}",
+  "atLeast8Characters": "Mindestens 8 Zeichen",
+  "min8Characters": "Min. 8 Zeichen",
+  "passwordMustBeAtLeast8Characters": "Das Passwort muss mindestens 8 Zeichen lang sein",
+  "signInRequired": "Anmeldung erforderlich",
+  "signInRequiredForCartAndPurchase": "Bitte melde dich an oder erstelle ein Konto, um den Warenkorb zu nutzen und Produkte zu kaufen.",
+  "signInRequiredToCheckout": "Bitte melde dich an oder erstelle ein Konto, um deinen Einkauf abzuschließen.",
+  "registrationDisabled": "Die Registrierung neuer Konten ist in diesem Shop derzeit deaktiviert.",
+  "sessionCouldNotBeVerified": "Anmeldung erfolgreich, aber deine Sitzung konnte nicht bestätigt werden. Bitte prüfe die Cookie-Einstellungen des Shops.",
+  "haveResetLinkOrCode": "Ich habe einen Link oder Code zum Zurücksetzen",
+  "resetLinkOrCode": "Link oder Code zum Zurücksetzen",
+  "pasteResetLinkHint": "Füge den vollständigen Link aus deiner E-Mail ein oder gib den Schlüssel ein",
+  "usernameOrEmail": "Benutzername oder E-Mail",
+  "resetKeyRequired": "Schlüssel zum Zurücksetzen ist erforderlich",
+  "usernameOrEmailRequired": "Benutzername oder E-Mail ist erforderlich",
+  "emailViaMailApp": "E-Mail an info@novacell.com"
 }

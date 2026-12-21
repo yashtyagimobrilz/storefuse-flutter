@@ -11,10 +11,16 @@ import '../../core/api/api_exception.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/loading_button.dart';
 import 'auth_repository.dart';
-import 'auth_session_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.redirectTo,
+    this.requireAuthNotice = false,
+  });
+
+  final String? redirectTo;
+  final bool requireAuthNotice;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -28,6 +34,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   var _loading = false;
   StoreFuseApiException? _error;
 
+  static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
   @override
   void dispose() {
     _email.dispose();
@@ -35,8 +43,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  void _completeAuth() {
+    final target = widget.redirectTo;
+    if (target != null && target.isNotEmpty) {
+      context.go(target);
+    } else if (context.canPop()) {
+      context.pop(true);
+    } else {
+      context.go('/home');
+    }
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_loading || !_formKey.currentState!.validate()) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -45,13 +64,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref
           .read(authRepositoryProvider)
           .login(email: _email.text.trim(), password: _password.text);
-      ref.invalidate(authSessionProvider);
-      if (mounted) context.pop();
+      if (mounted) _completeAuth();
     } on StoreFuseApiException catch (e) {
-      setState(() => _error = e);
+      if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _openRegister() async {
+    final target = widget.redirectTo;
+    final uri = Uri(
+      path: '/auth/register',
+      queryParameters: (target != null && target.isNotEmpty)
+          ? {'redirect': target}
+          : null,
+    );
+    final registered = await context.push<bool>(uri.toString());
+    if (registered == true && mounted) {
+      _completeAuth();
+    }
+  }
+
+  void _openForgotPassword() {
+    final email = _email.text.trim();
+    final uri = Uri(
+      path: '/auth/forgot-password',
+      queryParameters: email.isNotEmpty ? {'email': email} : null,
+    );
+    context.push(uri.toString());
   }
 
   @override
@@ -60,6 +101,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ref.watch(bootstrapProvider).valueOrNull?.statusData?['features'],
         )?['registration'] !=
         false;
+    final showAuthNotice =
+        widget.requireAuthNotice ||
+        (widget.redirectTo != null && widget.redirectTo!.isNotEmpty);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -108,9 +152,42 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   color: const Color(0xFF64748B),
                 ),
               ),
-              const SizedBox(height: 28),
+              if (showAuthNotice) ...[
+                const SizedBox(height: 18),
+                Container(
+                  key: const ValueKey('login_auth_required_notice'),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: novacellAppBarColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: novacellAppBarColor.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.lock_outline,
+                        color: novacellAppBarColor,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          context.l10n.signInRequiredForCartAndPurchase,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: const Color(0xFF0F172A),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
               if (_error != null) ...[
-                ErrorView.fromException(_error!),
+                InlineErrorBanner.fromException(_error!),
                 const SizedBox(height: 16),
               ],
               TextFormField(
@@ -121,11 +198,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   prefixIcon: const Icon(Icons.email_outlined),
                 ),
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
                 textDirection: TextDirection.ltr,
                 validator: (v) {
                   final t = v?.trim() ?? '';
                   if (t.isEmpty) return context.l10n.emailIsRequired;
-                  if (!t.contains('@')) return context.l10n.enterAValidEmail;
+                  if (!_emailRegex.hasMatch(t)) {
+                    return context.l10n.enterAValidEmail;
+                  }
                   return null;
                 },
               ),
@@ -147,6 +228,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
                 obscureText: _obscure,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                onFieldSubmitted: (_) => _submit(),
                 validator: (v) => (v == null || v.isEmpty)
                     ? context.l10n.passwordIsRequired
                     : null,
@@ -154,7 +238,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => context.push('/auth/forgot-password'),
+                  onPressed: _openForgotPassword,
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,
@@ -189,7 +273,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => context.push('/auth/register'),
+                      onTap: _openRegister,
                       child: Text(
                         context.l10n.createAccount,
                         style: const TextStyle(

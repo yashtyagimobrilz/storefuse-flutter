@@ -376,5 +376,20 @@
   "contactDistributorsOtherNote": "باقي المنتجات والتوزيع الدولي: Novacell Biotech Company Srl — Via Mauro Macchi 27، 20124 ميلانو، هاتف ‎+39 02 4775 0809، info@novacell.com",
   "homeNovacellIntro": "تأسست شركة Novacell Biotech Company Srl لدراسة وتطوير العلاجات التكاملية في مجالات الأورام والأمراض التنكسية العصبية ومكافحة الشيخوخة والوقاية والعافية. وبالتعاون مع معاهد أبحاث رائدة والدكتور بيير ماريو بيافا، تبتكر Novacell مكملات غذائية ومستحضرات عناية جلدية متطورة.",
   "cartItemsLabel": "العناصر",
-  "pieceCount": "{count, plural, =0{0 قطعة} =1{قطعة واحدة} =2{قطعتان} few{{count} قطع} many{{count} قطعة} other{{count} قطعة}}"
+  "pieceCount": "{count, plural, =0{0 قطعة} =1{قطعة واحدة} =2{قطعتان} few{{count} قطع} many{{count} قطعة} other{{count} قطعة}}",
+  "atLeast8Characters": "8 أحرف على الأقل",
+  "min8Characters": "8 أحرف على الأقل",
+  "passwordMustBeAtLeast8Characters": "يجب ألا تقل كلمة المرور عن 8 أحرف",
+  "signInRequired": "تسجيل الدخول مطلوب",
+  "signInRequiredForCartAndPurchase": "يرجى تسجيل الدخول أو إنشاء حساب لاستخدام سلة التسوق وشراء المنتجات.",
+  "signInRequiredToCheckout": "يرجى تسجيل الدخول أو إنشاء حساب لإتمام عملية الشراء.",
+  "registrationDisabled": "تسجيل الحسابات الجديدة معطّل حالياً في هذا المتجر.",
+  "sessionCouldNotBeVerified": "تم تسجيل الدخول، ولكن تعذر التحقق من الجلسة. يرجى التحقق من إعدادات ملفات تعريف الارتباط.",
+  "haveResetLinkOrCode": "لدي رابط أو رمز لإعادة التعيين",
+  "resetLinkOrCode": "رابط أو رمز إعادة التعيين",
+  "pasteResetLinkHint": "الصق رابط إعادة التعيين الكامل من بريدك أو أدخل رمز إعادة التعيين",
+  "usernameOrEmail": "اسم المستخدم أو البريد الإلكتروني",
+  "resetKeyRequired": "مفتاح إعادة التعيين مطلوب",
+  "usernameOrEmailRequired": "اسم المستخدم أو البريد الإلكتروني مطلوب",
+  "emailViaMailApp": "راسل info@novacell.com"
 }

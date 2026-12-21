@@ -8,11 +8,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:storefuse_app/config/env.dart';
+import 'package:storefuse_app/core/api/api_exception.dart';
 import 'package:storefuse_app/core/api/storefuse_client.dart';
 import 'package:storefuse_app/core/cache/memory_cache.dart';
 import 'package:storefuse_app/core/models/json_helpers.dart';
 import 'package:storefuse_app/core/providers/providers.dart';
 import 'package:storefuse_app/core/session/nonce_store.dart';
+import 'package:storefuse_app/features/auth/auth_session_provider.dart';
 import 'package:storefuse_app/features/bootstrap/bootstrap_provider.dart';
 import 'package:storefuse_app/features/cart/cart_provider.dart';
 import 'package:storefuse_app/features/cart/cart_screen.dart';
@@ -140,6 +142,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         apiClientProvider.overrideWith((ref) async => client),
+        isLoggedInProvider.overrideWithValue(true),
         bootstrapProvider.overrideWith(
           () => _StaticBootstrapNotifier({'items': [], 'item_count': 0}),
         ),
@@ -226,6 +229,7 @@ void main() {
       ProviderScope(
         overrides: [
           apiClientProvider.overrideWith((ref) async => client),
+          isLoggedInProvider.overrideWithValue(true),
           navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
           bootstrapProvider.overrideWith(
             () => _StaticBootstrapNotifier(buildCartData()),
@@ -335,6 +339,7 @@ void main() {
         ProviderScope(
           overrides: [
             apiClientProvider.overrideWith((ref) async => client),
+            isLoggedInProvider.overrideWithValue(true),
             navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
             bootstrapProvider.overrideWith(
               () => _StaticBootstrapNotifier(buildCartData()),
@@ -406,4 +411,104 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  test(
+    'CartNotifier requires login and rejects mutations while logged out',
+    () async {
+      final container = ProviderContainer(
+        overrides: [
+          isLoggedInProvider.overrideWithValue(false),
+          bootstrapProvider.overrideWith(
+            () => _StaticBootstrapNotifier({
+              'items': [
+                {'key': 'k-1', 'product_id': 1, 'quantity': 2},
+              ],
+              'item_count': 2,
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(bootstrapProvider.future);
+
+      expect(container.read(cartCountProvider), 0);
+      expect(container.read(cartProvider).data, isNull);
+      await expectLater(
+        container.read(cartProvider.notifier).addProduct(productId: 1),
+        throwsA(
+          isA<StoreFuseApiException>().having(
+            (e) => e.code,
+            'code',
+            'auth_required',
+          ),
+        ),
+      );
+      await expectLater(
+        container.read(cartProvider.notifier).updateLine(key: 'k-1', quantity: 3),
+        throwsA(isA<StoreFuseApiException>()),
+      );
+      await expectLater(
+        container.read(cartProvider.notifier).removeLine('k-1'),
+        throwsA(isA<StoreFuseApiException>()),
+      );
+      await expectLater(
+        container.read(cartProvider.notifier).applyCoupon('SAVE10'),
+        throwsA(isA<StoreFuseApiException>()),
+      );
+    },
+  );
+
+  testWidgets('CartScreen shows mandatory auth gate when logged out', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/cart',
+      routes: [
+        GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
+        GoRoute(
+          path: '/auth/login',
+          builder: (_, _) => const Scaffold(body: Text('LOGIN_ROUTE')),
+        ),
+        GoRoute(
+          path: '/auth/register',
+          builder: (_, _) => const Scaffold(body: Text('REGISTER_ROUTE')),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isLoggedInProvider.overrideWithValue(false),
+          authSessionProvider.overrideWith((ref) async => {'logged_in': false}),
+          navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+          bootstrapProvider.overrideWith(
+            () => _StaticBootstrapNotifier({'items': [], 'item_count': 0}),
+          ),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in required'), findsOneWidget);
+    expect(
+      find.text(
+        'Please sign in or create an account to use your cart and buy products.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Checkout'), findsNothing);
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('LOGIN_ROUTE'), findsOneWidget);
+  });
 }

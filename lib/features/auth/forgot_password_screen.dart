@@ -5,11 +5,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/theme/store_colors.dart';
+import '../../core/widgets/error_view.dart';
 import '../../core/widgets/loading_button.dart';
 import 'auth_repository.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.initialEmail});
+
+  final String? initialEmail;
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -18,9 +21,18 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  late final TextEditingController _email;
   bool _sent = false;
   bool _loading = false;
+  StoreFuseApiException? _error;
+
+  static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  @override
+  void initState() {
+    super.initState();
+    _email = TextEditingController(text: widget.initialEmail ?? '');
+  }
 
   @override
   void dispose() {
@@ -29,20 +41,30 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _loading = true);
+    if (_loading || !_formKey.currentState!.validate()) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       await ref.read(authRepositoryProvider).forgotPassword(_email.text.trim());
       if (!mounted) return;
       setState(() => _sent = true);
     } on StoreFuseApiException catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      if (!mounted) return;
+      setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _openResetScreen() {
+    final email = _email.text.trim();
+    final uri = Uri(
+      path: '/auth/reset-password',
+      queryParameters: email.isNotEmpty ? {'login': email} : null,
+    );
+    context.push(uri.toString());
   }
 
   @override
@@ -101,7 +123,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   height: 1.4,
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
+              if (_error != null && !_sent) ...[
+                InlineErrorBanner.fromException(_error!),
+                const SizedBox(height: 16),
+              ],
               if (!_sent) ...[
                 TextFormField(
                   controller: _email,
@@ -111,11 +137,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     prefixIcon: const Icon(Icons.email_outlined),
                   ),
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
                   textDirection: TextDirection.ltr,
+                  onFieldSubmitted: (_) => _submit(),
                   validator: (v) {
                     final t = v?.trim() ?? '';
                     if (t.isEmpty) return context.l10n.emailIsRequired;
-                    if (!t.contains('@')) return context.l10n.enterAValidEmail;
+                    if (!_emailRegex.hasMatch(t)) {
+                      return context.l10n.enterAValidEmail;
+                    }
                     return null;
                   },
                 ),
@@ -124,6 +154,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   label: context.l10n.sendResetLink,
                   loading: _loading,
                   onPressed: _submit,
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: _openResetScreen,
+                  child: Text(context.l10n.haveResetLinkOrCode),
                 ),
               ] else ...[
                 Container(
@@ -153,9 +188,17 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
+                FilledButton.tonal(
+                  onPressed: _openResetScreen,
+                  child: Text(context.l10n.haveResetLinkOrCode),
+                ),
+                const SizedBox(height: 12),
                 OutlinedButton(
-                  onPressed: () => setState(() => _sent = false),
+                  onPressed: () => setState(() {
+                    _sent = false;
+                    _error = null;
+                  }),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
@@ -173,7 +216,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   ),
                   const SizedBox(width: 6),
                   GestureDetector(
-                    onTap: () => context.pop(),
+                    onTap: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/auth/login');
+                      }
+                    },
                     child: Text(
                       context.l10n.backToSignIn,
                       style: const TextStyle(

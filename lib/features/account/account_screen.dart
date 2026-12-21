@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/error_view.dart';
+import '../../core/widgets/guest_login_prompt.dart';
 import '../auth/auth_repository.dart';
 import '../bootstrap/bootstrap_provider.dart';
 import 'privacy_screen.dart';
@@ -41,24 +42,11 @@ class AccountScreen extends ConsumerWidget {
         },
         data: (me) {
           if (!loggedIn) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(context.l10n.signInToManageYourAccount),
-                  SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () => context.push('/auth/login'),
-                    child: Text(context.l10n.signIn),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton.icon(
-                    onPressed: () => context.push('/settings'),
-                    icon: const Icon(Icons.settings_outlined),
-                    label: Text(context.l10n.settings),
-                  ),
-                ],
-              ),
+            return MandatoryAuthGate(
+              icon: Icons.person_outline,
+              title: context.l10n.account,
+              message: context.l10n.signInToManageYourAccount,
+              showSettingsLink: true,
             );
           }
           return ListView(

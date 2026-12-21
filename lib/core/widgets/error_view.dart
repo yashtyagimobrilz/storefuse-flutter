@@ -4,6 +4,16 @@ import '../../l10n/app_localizations.dart';
 import '../api/api_exception.dart';
 import '../ui/show_store_error.dart';
 
+String _resolveErrorMessage(
+  BuildContext context,
+  StoreFuseApiException? apiException,
+  String message,
+) {
+  return apiException != null
+      ? localizedApiErrorMessage(context, apiException)
+      : message;
+}
+
 class ErrorView extends StatelessWidget {
   const ErrorView({
     super.key,
@@ -33,9 +43,7 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final displayMessage = apiException != null
-        ? localizedApiErrorMessage(context, apiException!)
-        : message;
+    final displayMessage = _resolveErrorMessage(context, apiException, message);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -58,6 +66,64 @@ class ErrorView extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Compact inline banner for API or validation errors inside forms and scrollables.
+class InlineErrorBanner extends StatelessWidget {
+  const InlineErrorBanner({
+    super.key,
+    required this.message,
+    this.isOffline = false,
+    this.apiException,
+  });
+
+  factory InlineErrorBanner.fromException(StoreFuseApiException e) {
+    return InlineErrorBanner(
+      message: e.message,
+      isOffline: e.isOffline,
+      apiException: e,
+    );
+  }
+
+  final String message;
+  final bool isOffline;
+  final StoreFuseApiException? apiException;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final displayMessage = _resolveErrorMessage(context, apiException, message);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: theme.colorScheme.error.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isOffline ? Icons.cloud_off : Icons.error_outline,
+            color: theme.colorScheme.onErrorContainer,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              displayMessage,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onErrorContainer,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

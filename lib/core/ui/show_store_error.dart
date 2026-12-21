@@ -17,6 +17,8 @@ String localizedApiErrorMessage(
   return switch (error.code) {
     'missing_wc_nonce' => l10n.cartSessionExpiredPullToRefresh,
     'missing_wp_nonce' => l10n.sessionExpiredPleaseSignInAgain,
+    'auth_required' => l10n.signInRequiredForCartAndPurchase,
+    'session_not_verified' => l10n.sessionCouldNotBeVerified,
     'language_changed' => l10n.storeLanguageChangedRetry,
     'empty_response' => l10n.emptyResponse,
     'unexpected_response' => l10n.unexpectedResponseShape,
