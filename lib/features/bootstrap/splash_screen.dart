@@ -51,7 +51,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     final bootstrap = ref.watch(bootstrapProvider);
     final env = ref.watch(appEnvProvider);
-    final storeName = ref.watch(storeNameProvider);
     final logoUrl = ref.watch(storeLogoUrlProvider);
     final tagline = ref.watch(storeTaglineProvider);
 
@@ -78,11 +77,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               StoreLogo(
                 logoUrl: logoUrl,
                 height: 64,
-                fallback: StoreFuseBrandLockup(
-                  name: storeName,
-                  markSize: 64,
-                  textStyle: Theme.of(context).textTheme.headlineSmall,
-                ),
+                fallback: const NovacellBrandLockup(markSize: 64, fontSize: 28),
               ),
               if (tagline != null) ...[
                 SizedBox(height: 8),
@@ -154,11 +149,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             child: StoreLogo(
               logoUrl: logoUrl,
               height: 64,
-              fallback: StoreFuseBrandLockup(
-                name: storeName,
-                markSize: 64,
-                textStyle: Theme.of(context).textTheme.headlineSmall,
-              ),
+              fallback: const NovacellBrandLockup(markSize: 64, fontSize: 28),
             ),
           );
         },

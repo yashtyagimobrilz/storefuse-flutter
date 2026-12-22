@@ -1,7 +1,7 @@
 name: storefuse_app
 description: StoreFuse Flutter mobile client for WooCommerce via StoreFuse Bridge.
 publish_to: 'none'
-version: 0.0.7+2
+version: 0.0.8+2
 
 environment:
   sdk: ^3.11.4
@@ -37,6 +37,13 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  fonts:
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Montserrat-Bold.ttf
+          weight: 700
   assets:
     - assets/branding/novacell_logo.jpeg
     - assets/branding/appicon.png

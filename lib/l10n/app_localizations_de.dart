@@ -1322,4 +1322,8 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get emailViaMailApp => 'E-Mail an info@novacell.com';
+
+  @override
+  String get couldNotAddProductToCart =>
+      'Dieses Produkt konnte nicht in den Warenkorb gelegt werden. Bitte versuche es erneut.';
 }

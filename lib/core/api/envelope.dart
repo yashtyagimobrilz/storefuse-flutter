@@ -1,3 +1,4 @@
+import '../models/json_helpers.dart';
 import 'api_exception.dart';
 
 class EnvelopeResult<T> {
@@ -76,6 +77,16 @@ class EnvelopeParser {
     if (body is Map<String, dynamic>) {
       if (body.containsKey('error')) {
         return parseError(body);
+      }
+      final rawMessage = body['message'];
+      if (rawMessage is String && rawMessage.trim().isNotEmpty) {
+        final data = body['data'];
+        final nestedStatus = data is Map ? data['status'] : null;
+        return StoreFuseApiException(
+          message: decodeHtmlEntities(rawMessage.trim()),
+          code: body['code'] as String? ?? 'http_failed',
+          status: nestedStatus is int ? nestedStatus : statusCode,
+        );
       }
     }
     return StoreFuseApiException(

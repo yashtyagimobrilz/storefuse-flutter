@@ -391,5 +391,6 @@
   "usernameOrEmail": "اسم المستخدم أو البريد الإلكتروني",
   "resetKeyRequired": "مفتاح إعادة التعيين مطلوب",
   "usernameOrEmailRequired": "اسم المستخدم أو البريد الإلكتروني مطلوب",
-  "emailViaMailApp": "راسل info@novacell.com"
+  "emailViaMailApp": "راسل info@novacell.com",
+  "couldNotAddProductToCart": "تعذّر إضافة هذا المنتج إلى سلة التسوق. يُرجى المحاولة مرة أخرى."
 }

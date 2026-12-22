@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -24,14 +25,14 @@ import 'package:storefuse_app/l10n/app_localizations.dart';
 class _FakeHttpAdapter implements HttpClientAdapter {
   _FakeHttpAdapter(this.handler);
 
-  final ResponseBody Function(RequestOptions options) handler;
+  final FutureOr<ResponseBody> Function(RequestOptions options) handler;
 
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
-  ) async => handler(options);
+  ) async => await handler(options);
 
   @override
   void close({bool force = false}) {}
@@ -511,4 +512,252 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('LOGIN_ROUTE'), findsOneWidget);
   });
+
+  test(
+    'CartNotifier falls back to WC Store API when StoreFuse /cart/add silently drops a different product',
+    () async {
+      final items = <Map<String, dynamic>>[
+        {
+          'key': 'k-59035',
+          'product_id': 59035,
+          'variation_id': 0,
+          'name': 'Riprogrammazione cellulare',
+          'quantity': 1,
+        },
+      ];
+      final recorded = <({String path, Map<String, dynamic> headers})>[];
+
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpAdapter((options) {
+          recorded.add((
+            path: options.path,
+            headers: Map<String, dynamic>.from(options.headers),
+          ));
+          if (options.path.endsWith('/cart/add')) {
+            // Simulate live StoreFuse Bridge bug: 200 OK without adding 59047.
+            return _jsonReply({
+              'data': {'items': List.of(items), 'item_count': items.length},
+            });
+          }
+          if (options.path.endsWith('/wp-json/wc/store/v1/cart/add-item')) {
+            final body = Map<String, dynamic>.from(options.data as Map);
+            expect(options.headers['Nonce'], 'wc-1');
+            expect(options.headers.containsKey('X-WP-Nonce'), isFalse);
+            expect(
+              options.headers.containsKey('X-StoreFuse-Cart-Token'),
+              isFalse,
+            );
+            items.add({
+              'key': 'k-${body['id']}',
+              'product_id': body['id'],
+              'variation_id': 0,
+              'name': 'Crema notte Royal Cells Vitality',
+              'quantity': body['quantity'],
+            });
+            return _jsonReply({'items': items}, 201);
+          }
+          if (options.path == '/cart') {
+            return _jsonReply({
+              'data': {'items': List.of(items), 'item_count': items.length},
+            });
+          }
+          return _jsonReply({'data': <String, dynamic>{}});
+        });
+
+      final client = StoreFuseApiClient(
+        env: AppEnv.fromDartDefines(),
+        nonces: NonceStore()
+          ..wpNonce = 'wp-1'
+          ..wcNonce = 'wc-1'
+          ..cartToken = 'ct-1',
+        cache: MemoryCache(),
+        dio: dio,
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWith((ref) async => client),
+          isLoggedInProvider.overrideWithValue(true),
+          bootstrapProvider.overrideWith(
+            () => _StaticBootstrapNotifier({
+              'items': List.of(items),
+              'item_count': 1,
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(bootstrapProvider.future);
+
+      await container.read(cartProvider.notifier).addProduct(productId: 59047);
+
+      expect(container.read(cartCountProvider), 2);
+      final cartItems = asJsonList(container.read(cartProvider).data?['items']);
+      expect(cartItems.map((e) => e['product_id']), [59035, 59047]);
+      expect(
+        recorded.any((r) => r.path.endsWith('/wp-json/wc/store/v1/cart/add-item')),
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'CartNotifier fallback recovers Store API nonce error and surfaces real WC error messages',
+    () async {
+      var storeAttempts = 0;
+      var failWithOutOfStock = false;
+      final items = <Map<String, dynamic>>[
+        {
+          'key': 'k-59035',
+          'product_id': 59035,
+          'variation_id': 0,
+          'quantity': 1,
+        },
+      ];
+
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpAdapter((options) {
+          if (options.path.endsWith('/admin-ajax.php')) {
+            return _jsonReply({
+              'success': true,
+              'data': {'nonce': 'wp-fresh', 'cart_nonce': 'wc-fresh'},
+            });
+          }
+          if (options.path.endsWith('/cart/add')) {
+            return _jsonReply({
+              'data': {'items': List.of(items), 'item_count': items.length},
+            });
+          }
+          if (options.path.endsWith('/wp-json/wc/store/v1/cart/add-item')) {
+            storeAttempts++;
+            if (failWithOutOfStock) {
+              return _jsonReply({
+                'code': 'woocommerce_rest_product_out_of_stock',
+                'message': 'You cannot add &ldquo;Test&rdquo; to the cart.',
+                'data': {'status': 400},
+              }, 400);
+            }
+            if (storeAttempts == 1) {
+              return _jsonReply({
+                'code': 'woocommerce_rest_invalid_nonce',
+                'message': 'Nonce is invalid.',
+                'data': {'status': 403},
+              }, 403);
+            }
+            expect(options.headers['Nonce'], 'wc-fresh');
+            final body = Map<String, dynamic>.from(options.data as Map);
+            items.add({
+              'key': 'k-${body['id']}',
+              'product_id': body['id'],
+              'variation_id': 0,
+              'quantity': 1,
+            });
+            return _jsonReply({'items': items}, 201);
+          }
+          if (options.path == '/cart') {
+            return _jsonReply({
+              'data': {'items': List.of(items), 'item_count': items.length},
+            });
+          }
+          return _jsonReply({'data': <String, dynamic>{}});
+        });
+
+      final client = StoreFuseApiClient(
+        env: AppEnv.fromDartDefines(),
+        nonces: NonceStore()..wcNonce = 'wc-stale',
+        cache: MemoryCache(),
+        dio: dio,
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWith((ref) async => client),
+          isLoggedInProvider.overrideWithValue(true),
+          bootstrapProvider.overrideWith(
+            () => _StaticBootstrapNotifier({
+              'items': List.of(items),
+              'item_count': 1,
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(bootstrapProvider.future);
+
+      await container.read(cartProvider.notifier).addProduct(productId: 59047);
+      expect(storeAttempts, 2);
+      expect(container.read(cartCountProvider), 2);
+
+      failWithOutOfStock = true;
+      await expectLater(
+        container.read(cartProvider.notifier).addProduct(productId: 59043),
+        throwsA(
+          isA<StoreFuseApiException>()
+              .having((e) => e.code, 'code', 'woocommerce_rest_product_out_of_stock')
+              .having(
+                (e) => e.message,
+                'message',
+                'You cannot add “Test” to the cart.',
+              ),
+        ),
+      );
+      expect(container.read(cartCountProvider), 2);
+    },
+  );
+
+  test(
+    'CartNotifier serializes concurrent addProduct calls for different products',
+    () async {
+      final items = <Map<String, dynamic>>[];
+
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpAdapter((options) async {
+          if (options.path.endsWith('/cart/add')) {
+            final body = Map<String, dynamic>.from(options.data as Map);
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            items.add({
+              'key': 'k-${body['product_id']}',
+              'product_id': body['product_id'],
+              'variation_id': 0,
+              'quantity': body['quantity'],
+            });
+            return _jsonReply({
+              'data': {'items': List.of(items), 'item_count': items.length},
+            });
+          }
+          return _jsonReply({
+            'data': {'items': List.of(items), 'item_count': items.length},
+          });
+        });
+
+      final client = StoreFuseApiClient(
+        env: AppEnv.fromDartDefines(),
+        nonces: NonceStore()..wcNonce = 'wc-1',
+        cache: MemoryCache(),
+        dio: dio,
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWith((ref) async => client),
+          isLoggedInProvider.overrideWithValue(true),
+          bootstrapProvider.overrideWith(
+            () => _StaticBootstrapNotifier({'items': [], 'item_count': 0}),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(bootstrapProvider.future);
+
+      final notifier = container.read(cartProvider.notifier);
+      await Future.wait([
+        notifier.addProduct(productId: 59035),
+        notifier.addProduct(productId: 59047),
+      ]);
+
+      expect(container.read(cartCountProvider), 2);
+      final cartItems = asJsonList(container.read(cartProvider).data?['items']);
+      expect(cartItems.map((e) => e['product_id']), [59035, 59047]);
+    },
+  );
 }

@@ -2454,6 +2454,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email info@novacell.com'**
   String get emailViaMailApp;
+
+  /// No description provided for @couldNotAddProductToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add this product to your cart. Please try again.'**
+  String get couldNotAddProductToCart;
 }
 
 class _AppLocalizationsDelegate

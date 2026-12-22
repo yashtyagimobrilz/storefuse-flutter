@@ -391,5 +391,6 @@
   "usernameOrEmail": "Nome utente o email",
   "resetKeyRequired": "La chiave di ripristino è obbligatoria",
   "usernameOrEmailRequired": "Nome utente o email obbligatorio",
-  "emailViaMailApp": "Scrivi a info@novacell.com"
+  "emailViaMailApp": "Scrivi a info@novacell.com",
+  "couldNotAddProductToCart": "Impossibile aggiungere questo prodotto al carrello. Riprova."
 }

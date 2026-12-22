@@ -391,5 +391,6 @@
   "usernameOrEmail": "Benutzername oder E-Mail",
   "resetKeyRequired": "Schlüssel zum Zurücksetzen ist erforderlich",
   "usernameOrEmailRequired": "Benutzername oder E-Mail ist erforderlich",
-  "emailViaMailApp": "E-Mail an info@novacell.com"
+  "emailViaMailApp": "E-Mail an info@novacell.com",
+  "couldNotAddProductToCart": "Dieses Produkt konnte nicht in den Warenkorb gelegt werden. Bitte versuche es erneut."
 }

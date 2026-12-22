@@ -569,5 +569,6 @@
   "usernameOrEmail": "Username or email",
   "resetKeyRequired": "Reset key is required",
   "usernameOrEmailRequired": "Username or email is required",
-  "emailViaMailApp": "Email info@novacell.com"
+  "emailViaMailApp": "Email info@novacell.com",
+  "couldNotAddProductToCart": "Could not add this product to your cart. Please try again."
 }

@@ -27,6 +27,7 @@ String localizedApiErrorMessage(
     'store_unavailable' => l10n.storeIsUnavailableRightNow,
     'connect_failed' => l10n.couldNotConnectToStore,
     'no_checkout_url' => l10n.noCheckoutUrlReturned,
+    'cart_add_failed' => l10n.couldNotAddProductToCart,
     'generic_error' => l10n.somethingWentWrong2,
     'http_failed' =>
       l10n.requestFailed((error.status ?? l10n.statusUnknown).toString()),

@@ -38,17 +38,18 @@ class StoreFuseApiClient {
       InterceptorsWrapper(
         onRequest: (options, handler) {
           options.cancelToken ??= _sessionRequests;
-          if (options.path != '/auth/nonce') {
+          final isStoreApi = options.path.contains('/wc/store/');
+          if (options.path != '/auth/nonce' && !isStoreApi) {
             final wp = nonces.wpNonce;
             if (wp != null && wp.isNotEmpty) {
               options.headers['X-WP-Nonce'] = wp;
             }
           }
-          if (_isNoStorePath(options.path)) {
+          if (_isNoStorePath(options.path) || isStoreApi) {
             options.headers['Cache-Control'] = 'no-store';
           }
           final token = nonces.cartToken;
-          if (token != null && token.isNotEmpty) {
+          if (!isStoreApi && token != null && token.isNotEmpty) {
             options.headers['X-StoreFuse-Cart-Token'] = token;
           }
           handler.next(options);
@@ -69,14 +70,23 @@ class StoreFuseApiClient {
                     : errorJson['code'])
               : null;
           final request = error.requestOptions;
-          if ({'invalid_nonce', 'rest_cookie_invalid_nonce'}.contains(code) &&
+          if ({
+                'invalid_nonce',
+                'rest_cookie_invalid_nonce',
+                'woocommerce_rest_invalid_nonce',
+              }.contains(code) &&
               request.extra['nonceRetried'] != true) {
             try {
               await bootstrapNonces();
               request.extra['nonceRetried'] = true;
-              request.headers['X-WP-Nonce'] = nonces.wpNonce;
+              if (!request.path.contains('/wc/store/')) {
+                request.headers['X-WP-Nonce'] = nonces.wpNonce;
+              }
               if (request.headers.containsKey('X-WC-Nonce')) {
                 request.headers['X-WC-Nonce'] = nonces.wcNonce;
+              }
+              if (request.headers.containsKey('Nonce')) {
+                request.headers['Nonce'] = nonces.wcNonce;
               }
               return handler.resolve(await _dio.fetch<dynamic>(request));
             } catch (_) {
@@ -443,25 +453,22 @@ class StoreFuseApiClient {
         isOffline: true,
       );
     }
-    final data = e.response?.data;
-    if (data is Map<String, dynamic> && data.containsKey('error')) {
-      return EnvelopeParser.parseError(data);
-    }
-    if (data is String) {
+    var body = e.response?.data;
+    if (body is String) {
       try {
-        final map = _asJsonMap(data);
-        if (map.containsKey('error')) {
-          return EnvelopeParser.parseError(map);
-        }
+        body = _asJsonMap(body);
       } catch (_) {
-        // Fall through to generic message below.
+        // Keep original string if not JSON.
       }
+    }
+    if (body is Map<String, dynamic> && body.containsKey('error')) {
+      return EnvelopeParser.parseError(body);
     }
     if (e.response?.statusCode == null) {
       final detail = e.error?.toString() ?? e.message ?? 'unknown';
       return StoreFuseApiException(message: 'Request failed ($detail).');
     }
-    return EnvelopeParser.parseHttpBody(data, e.response?.statusCode);
+    return EnvelopeParser.parseHttpBody(body, e.response?.statusCode);
   }
 
   Future<EnvelopeResult<JsonMap>> getStatus() async {
@@ -679,6 +686,36 @@ class StoreFuseApiClient {
       wcNonce: true,
     );
     return EnvelopeParser.parseSuccess(json, (d) => d);
+  }
+
+  /// Adds an item via WooCommerce Store API (`POST /wp-json/wc/store/v1/cart/add-item`)
+  /// using the shared logged-in session cookies + `wc_store_api` nonce, then
+  /// re-reads `/storefuse/v1/cart` so callers always get a `storefuse.cart.v1` map.
+  Future<JsonMap> wcStoreCartAdd({
+    required int productId,
+    int quantity = 1,
+  }) async {
+    if (nonces.wcNonce == null || nonces.wcNonce!.isEmpty) {
+      await bootstrapNonces();
+    }
+    final wcNonce = nonces.wcNonce;
+    if (wcNonce == null || wcNonce.isEmpty) {
+      throw StoreFuseApiException(
+        message: 'Cart session expired. Pull to refresh.',
+        code: 'missing_wc_nonce',
+      );
+    }
+    final base = env.bridgeBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    try {
+      await _dio.post<dynamic>(
+        '$base/wp-json/wc/store/v1/cart/add-item',
+        data: {'id': productId, 'quantity': quantity},
+        options: Options(headers: {'Nonce': wcNonce}),
+      );
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+    return (await getCart()).data;
   }
 
   Future<EnvelopeResult<JsonMap>> cartUpdate(Map<String, dynamic> body) async {

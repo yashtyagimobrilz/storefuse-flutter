@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
@@ -14,8 +16,8 @@ class CartState {
   final bool loading;
   final StoreFuseApiException? error;
 
-  int get itemCount {
-    final rawItems = data?['items'];
+  static int totalItemCount(JsonMap? cartData) {
+    final rawItems = cartData?['items'];
     if (rawItems is List) {
       var total = 0;
       for (final item in asJsonList(rawItems)) {
@@ -23,8 +25,10 @@ class CartState {
       }
       return total;
     }
-    return parseInt(data?['item_count']);
+    return parseInt(cartData?['item_count']);
   }
+
+  int get itemCount => totalItemCount(data);
 
   CartState copyWith({
     JsonMap? data,
@@ -40,6 +44,8 @@ class CartState {
 }
 
 class CartNotifier extends Notifier<CartState> {
+  Future<void> _mutationQueue = Future.value();
+
   @override
   CartState build() {
     final loggedIn = ref.watch(isLoggedInProvider);
@@ -65,6 +71,18 @@ class CartNotifier extends Notifier<CartState> {
     return ref.read(apiClientProvider.future);
   }
 
+  Future<T> _enqueue<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _mutationQueue = _mutationQueue.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (e, st) {
+        completer.completeError(e, st);
+      }
+    });
+    return completer.future;
+  }
+
   Future<T> _withNonceRecovery<T>(
     Future<T> Function(StoreFuseApiClient client) action,
   ) async {
@@ -79,30 +97,33 @@ class CartNotifier extends Notifier<CartState> {
     }
   }
 
-  Future<void> refresh() async {
-    if (!ref.read(isLoggedInProvider)) {
-      state = const CartState();
-      return;
-    }
-    state = state.copyWith(loading: true, error: null);
-    try {
-      final cart = (await _withNonceRecovery(
-        (c) async => (await c.getCart()).data,
-      ));
-      state = CartState(data: cart);
-    } on StoreFuseApiException catch (e) {
-      state = state.copyWith(loading: false, error: e);
-    }
+  Future<void> refresh() {
+    return _enqueue(() async {
+      if (!ref.read(isLoggedInProvider)) {
+        state = const CartState();
+        return;
+      }
+      state = state.copyWith(loading: true, error: null);
+      try {
+        final cart = await _withNonceRecovery(
+          (c) async => (await c.getCart()).data,
+        );
+        state = CartState(data: cart);
+      } on StoreFuseApiException catch (e) {
+        state = state.copyWith(loading: false, error: e);
+      }
+    });
   }
 
   JsonMap? _findMatchingLine({
+    JsonMap? cartData,
     required int productId,
     int? variationId,
   }) {
     final requestedVariation = (variationId == null || variationId == 0)
         ? null
         : variationId;
-    for (final line in asJsonList(state.data?['items'])) {
+    for (final line in asJsonList((cartData ?? state.data)?['items'])) {
       final nestedProduct = asJsonMap(line['product']);
       final lineProductId = parseInt(
         line['product_id'] ?? nestedProduct?['id'],
@@ -125,95 +146,132 @@ class CartNotifier extends Notifier<CartState> {
     int? variationId,
   }) async {
     _requireAuthenticated();
-    state = state.copyWith(loading: true, error: null);
-    try {
-      final existing = _findMatchingLine(
-        productId: productId,
-        variationId: variationId,
-      );
-      final cart = await _withNonceRecovery((client) async {
-        if (client.nonces.wcNonce == null) {
-          await client.bootstrapNonces();
-        }
-        if (existing != null) {
-          final key = existing['key'].toString();
-          final existingQty = parseInt(existing['quantity'], fallback: 1);
-          return (await client.cartUpdate({
-            'cart_item_key': key,
-            'key': key,
-            'quantity': existingQty + quantity,
-          })).data;
-        }
-        final body = <String, dynamic>{
-          'product_id': productId,
-          'quantity': quantity,
-          'variation_id': ?variationId,
-        };
-        return (await client.cartAdd(body)).data;
-      });
-      state = CartState(data: cart);
-    } on StoreFuseApiException catch (e) {
-      state = state.copyWith(loading: false, error: e);
-      rethrow;
-    }
+    await _enqueue(() async {
+      _requireAuthenticated();
+      state = state.copyWith(loading: true, error: null);
+      try {
+        final cart = await _withNonceRecovery((client) async {
+          if (client.nonces.wcNonce == null) {
+            await client.bootstrapNonces();
+          }
+          final currentCart = state.data ?? (await client.getCart()).data;
+          final beforeTotal = CartState.totalItemCount(currentCart);
+          final existing = _findMatchingLine(
+            cartData: currentCart,
+            productId: productId,
+            variationId: variationId,
+          );
+          if (existing != null) {
+            final key = existing['key'].toString();
+            final existingQty = parseInt(existing['quantity'], fallback: 1);
+            return (await client.cartUpdate({
+              'cart_item_key': key,
+              'key': key,
+              'quantity': existingQty + quantity,
+            })).data;
+          }
+          final body = <String, dynamic>{
+            'product_id': productId,
+            'quantity': quantity,
+            'variation_id': ?variationId,
+          };
+          final addedCart = (await client.cartAdd(body)).data;
+          if (CartState.totalItemCount(addedCart) > beforeTotal) {
+            return addedCart;
+          }
+          // StoreFuse Bridge /cart/add can return 200 without adding items whose
+          // manage_stock is disabled when the cart is already non-empty. Fall
+          // back to WooCommerce Store API on the shared logged-in session.
+          final storeCart = await client.wcStoreCartAdd(
+            productId: (variationId != null && variationId > 0)
+                ? variationId
+                : productId,
+            quantity: quantity,
+          );
+          if (CartState.totalItemCount(storeCart) > beforeTotal) {
+            return storeCart;
+          }
+          throw StoreFuseApiException(
+            message: 'Could not add this product to your cart. Please try again.',
+            code: 'cart_add_failed',
+          );
+        });
+        state = CartState(data: cart);
+      } on StoreFuseApiException catch (e) {
+        state = state.copyWith(loading: false, error: e);
+        rethrow;
+      }
+    });
   }
 
   Future<void> updateLine({required String key, required int quantity}) async {
     _requireAuthenticated();
-    state = state.copyWith(loading: true, error: null);
-    try {
-      final cart = await _withNonceRecovery((client) async {
-        if (client.nonces.wcNonce == null) {
-          await client.bootstrapNonces();
-        }
-        return (await client.cartUpdate({
-          'cart_item_key': key,
-          'key': key,
-          'quantity': quantity,
-        })).data;
-      });
-      state = CartState(data: cart);
-    } on StoreFuseApiException catch (e) {
-      state = state.copyWith(loading: false, error: e);
-      rethrow;
-    }
+    await _enqueue(() async {
+      _requireAuthenticated();
+      state = state.copyWith(loading: true, error: null);
+      try {
+        final cart = await _withNonceRecovery((client) async {
+          if (client.nonces.wcNonce == null) {
+            await client.bootstrapNonces();
+          }
+          return (await client.cartUpdate({
+            'cart_item_key': key,
+            'key': key,
+            'quantity': quantity,
+          })).data;
+        });
+        state = CartState(data: cart);
+      } on StoreFuseApiException catch (e) {
+        state = state.copyWith(loading: false, error: e);
+        rethrow;
+      }
+    });
   }
 
   Future<void> removeLine(String key) async {
     _requireAuthenticated();
-    state = state.copyWith(loading: true, error: null);
-    try {
-      final cart = await _withNonceRecovery(
-        (client) async =>
-            (await client.cartRemove({'cart_item_key': key, 'key': key})).data,
-      );
-      state = CartState(data: cart);
-    } on StoreFuseApiException catch (e) {
-      state = state.copyWith(loading: false, error: e);
-      rethrow;
-    }
+    await _enqueue(() async {
+      _requireAuthenticated();
+      state = state.copyWith(loading: true, error: null);
+      try {
+        final cart = await _withNonceRecovery(
+          (client) async =>
+              (await client.cartRemove({'cart_item_key': key, 'key': key})).data,
+        );
+        state = CartState(data: cart);
+      } on StoreFuseApiException catch (e) {
+        state = state.copyWith(loading: false, error: e);
+        rethrow;
+      }
+    });
   }
 
   Future<void> applyCoupon(String code) async {
     _requireAuthenticated();
-    final cart = await _withNonceRecovery((client) async {
-      if (client.nonces.wcNonce == null) {
-        await client.bootstrapNonces();
-      }
-      return (await client.cartApplyCoupon(code)).data;
+    await _enqueue(() async {
+      _requireAuthenticated();
+      final cart = await _withNonceRecovery((client) async {
+        if (client.nonces.wcNonce == null) {
+          await client.bootstrapNonces();
+        }
+        return (await client.cartApplyCoupon(code)).data;
+      });
+      state = CartState(data: cart);
     });
-    state = CartState(data: cart);
   }
 
   Future<void> removeCoupon(String code) async {
     _requireAuthenticated();
-    final cart = await _withNonceRecovery((client) async {
-      if (client.nonces.wcNonce == null) {
-        await client.bootstrapNonces();
-      }
-      return (await client.cartRemoveCoupon(code)).data;
+    await _enqueue(() async {
+      _requireAuthenticated();
+      final cart = await _withNonceRecovery((client) async {
+        if (client.nonces.wcNonce == null) {
+          await client.bootstrapNonces();
+        }
+        return (await client.cartRemoveCoupon(code)).data;
+      });
+      state = CartState(data: cart);
     });
-    state = CartState(data: cart);
   }
 }
 
