@@ -1,7 +1,7 @@
 name: storefuse_app
 description: StoreFuse Flutter mobile client for WooCommerce via StoreFuse Bridge.
 publish_to: 'none'
-version: 0.0.8+2
+version: 0.0.9+2
 
 environment:
   sdk: ^3.11.4

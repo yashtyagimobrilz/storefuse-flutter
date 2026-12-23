@@ -1,19 +1,22 @@
-import '../../l10n/l10n_context.dart';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/api/storefuse_client.dart' show StoreFuseApiClient;
+import '../../core/models/codice_fiscale.dart';
 import '../../core/models/json_helpers.dart';
 import '../../core/providers/providers.dart';
 import '../../core/ui/show_store_error.dart' show SnackBarHelper;
 import '../../core/widgets/app_scaffold.dart';
-import 'dart:convert';
-import 'package:url_launcher/url_launcher.dart';
-import '../../core/widgets/price_text.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/guest_login_prompt.dart';
 import '../../core/widgets/loading_button.dart';
+import '../../core/widgets/price_text.dart';
+import '../../l10n/l10n_context.dart';
 
 import '../auth/auth_session_provider.dart';
 import '../bootstrap/app_ui_config.dart';
@@ -21,8 +24,52 @@ import '../bootstrap/bootstrap_provider.dart';
 import '../cart/cart_provider.dart';
 import 'checkout_webview_screen.dart';
 
+class _RedirectTarget {
+  const _RedirectTarget({
+    required this.initialUrl,
+    this.handoffToken,
+    this.paymentOrigins = const [],
+  });
+
+  final String initialUrl;
+  final String? handoffToken;
+  final List<String> paymentOrigins;
+}
+
+Future<_RedirectTarget> _fetchRedirectTarget(StoreFuseApiClient client) async {
+  if (client.nonces.wcNonce == null) {
+    await client.bootstrapNonces();
+  }
+  final data = (await client.checkoutRedirectUrl()).data;
+  final url =
+      data['redirect_url'] as String? ??
+      data['checkout_url'] as String? ??
+      data['url'] as String?;
+  if (url == null || url.isEmpty) {
+    throw StoreFuseApiException(
+      message: 'No checkout URL returned.',
+      code: 'no_checkout_url',
+    );
+  }
+  return _RedirectTarget(
+    initialUrl: data['handoff_url']?.toString() ?? url,
+    handoffToken: data['handoff_token']?.toString(),
+    paymentOrigins: (data['payment_origins'] as List? ?? [])
+        .map((e) => e.toString())
+        .where((e) => e.isNotEmpty)
+        .toList(),
+  );
+}
+
 class CheckoutScreen extends ConsumerStatefulWidget {
-  const CheckoutScreen({super.key});
+  const CheckoutScreen({super.key, this.webViewBuilder});
+
+  @visibleForTesting
+  final Widget Function({
+    required String initialUrl,
+    String? handoffToken,
+    required List<String> paymentOrigins,
+  })? webViewBuilder;
 
   @override
   ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -30,29 +77,54 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   JsonMap? _config;
+  _RedirectTarget? _redirectTarget;
   StoreFuseApiException? _error;
-  bool _loading = true;
+  bool _loading = false;
+  bool _hasLoaded = false;
 
   @override
   void initState() {
     super.initState();
     if (ref.read(isLoggedInProvider)) {
-      _load();
-    } else {
-      _loading = false;
+      _loading = true;
+      _load(fromInitState: true);
     }
   }
 
-  Future<void> _load() async {
-    setState(() {
+  Future<void> _load({bool fromInitState = false}) async {
+    if (!fromInitState && mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+        _redirectTarget = null;
+      });
+    } else {
       _loading = true;
       _error = null;
-    });
+      _redirectTarget = null;
+    }
     try {
       final client = await ref.read(apiClientProvider.future);
-      _config = (await client.getCheckoutConfig()).data;
+      var headless =
+          ref.read(bootstrapProvider).valueOrNull?.headlessCheckout ?? false;
+      if (ref.read(bootstrapProvider).isLoading) {
+        try {
+          headless = (await ref.read(bootstrapProvider.future)).headlessCheckout;
+        } catch (_) {}
+      }
+      if (headless) {
+        final config = (await client.getCheckoutConfig()).data;
+        _config = config;
+        if (config['native_fields_supported'] != false) {
+          _hasLoaded = true;
+          return;
+        }
+      }
+      _redirectTarget = await _fetchRedirectTarget(client);
+      _hasLoaded = true;
     } on StoreFuseApiException catch (e) {
       _error = e;
+      _hasLoaded = true;
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -63,11 +135,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     ref.listen<bool>(isLoggedInProvider, (prev, next) {
       if (prev != true && next == true) {
         _load();
+      } else if (prev == true && next == false) {
+        setState(() {
+          _hasLoaded = false;
+          _loading = false;
+          _config = null;
+          _redirectTarget = null;
+          _error = null;
+        });
       }
     });
 
     final loggedIn = ref.watch(isLoggedInProvider);
     if (!loggedIn) {
+      _hasLoaded = false;
       final session = ref.watch(authSessionProvider);
       return AppScaffold(
         title: context.l10n.checkout,
@@ -96,35 +177,52 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
     }
 
+    if (!_hasLoaded && !_loading) {
+      _loading = true;
+      Future.microtask(_load);
+    }
+
     final headless =
         ref.watch(bootstrapProvider).valueOrNull?.headlessCheckout ?? false;
 
+    if (!_loading && _error == null && _redirectTarget != null) {
+      final target = _redirectTarget!;
+      if (widget.webViewBuilder != null) {
+        return widget.webViewBuilder!(
+          initialUrl: target.initialUrl,
+          handoffToken: target.handoffToken,
+          paymentOrigins: target.paymentOrigins,
+        );
+      }
+      return CheckoutWebViewScreen(
+        initialUrl: target.initialUrl,
+        handoffToken: target.handoffToken,
+        paymentOrigins: target.paymentOrigins,
+      );
+    }
+
     return AppScaffold(
-      title: context.l10n.checkout,
-      body: _loading
-          ? Center(child: CircularProgressIndicator())
+      title: headless ? context.l10n.checkout : context.l10n.secureCheckout,
+      body: (_loading || !_hasLoaded)
+          ? const Center(child: CircularProgressIndicator())
           : _error != null
           ? ErrorView.fromException(_error!, onRetry: _load)
-          : headless &&
-                _config?['native_fields_supported'] != false &&
-                (_config?['requires_login'] != true || loggedIn)
-          ? _HeadlessCheckoutForm(config: _config ?? {})
-          : _RedirectCheckout(
-              label: _config?['checkout_redirect_label']?.toString(),
-            ),
+          : _HeadlessCheckoutForm(config: _config ?? {}),
     );
   }
 }
 
-class _RedirectCheckout extends ConsumerStatefulWidget {
-  const _RedirectCheckout({this.label});
+class _WebCheckoutFallbackButton extends ConsumerStatefulWidget {
+  const _WebCheckoutFallbackButton({this.label});
   final String? label;
 
   @override
-  ConsumerState<_RedirectCheckout> createState() => _RedirectCheckoutState();
+  ConsumerState<_WebCheckoutFallbackButton> createState() =>
+      _WebCheckoutFallbackButtonState();
 }
 
-class _RedirectCheckoutState extends ConsumerState<_RedirectCheckout> {
+class _WebCheckoutFallbackButtonState
+    extends ConsumerState<_WebCheckoutFallbackButton> {
   bool _launching = false;
 
   Future<void> _openWebCheckout() async {
@@ -132,28 +230,14 @@ class _RedirectCheckoutState extends ConsumerState<_RedirectCheckout> {
     setState(() => _launching = true);
     try {
       final client = await ref.read(apiClientProvider.future);
-      if (client.nonces.wcNonce == null) {
-        await client.bootstrapNonces();
-      }
-      final data = (await client.checkoutRedirectUrl()).data;
-      final url =
-          data['redirect_url'] as String? ??
-          data['checkout_url'] as String? ??
-          data['url'] as String?;
-      if (url == null || url.isEmpty) {
-        throw StoreFuseApiException(
-          message: 'No checkout URL returned.',
-          code: 'no_checkout_url',
-        );
-      }
+      final target = await _fetchRedirectTarget(client);
       if (!mounted) return;
       await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => CheckoutWebViewScreen(
-            initialUrl: data['handoff_url']?.toString() ?? url,
-            handoffToken: data['handoff_token']?.toString(),
-            paymentOrigins: (data['payment_origins'] as List? ?? [])
-                .cast<String>(),
+            initialUrl: target.initialUrl,
+            handoffToken: target.handoffToken,
+            paymentOrigins: target.paymentOrigins,
           ),
         ),
       );
@@ -170,24 +254,19 @@ class _RedirectCheckoutState extends ConsumerState<_RedirectCheckout> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              context.l10n.completePurchaseSecurely,
-            ),
-            SizedBox(height: 16),
-            LoadingButton(
-              label: widget.label ?? context.l10n.continueToCheckout,
-              loading: _launching,
-              onPressed: _openWebCheckout,
-            ),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.l10n.completePurchaseSecurely),
+          const SizedBox(height: 12),
+          LoadingButton(
+            label: widget.label ?? context.l10n.continueToCheckout,
+            loading: _launching,
+            onPressed: _openWebCheckout,
+          ),
+        ],
       ),
     );
   }
@@ -273,6 +352,10 @@ class _HeadlessCheckoutFormState extends ConsumerState<_HeadlessCheckoutForm> {
         if (val.isNotEmpty) {
           _billing[entry.key] = val;
         }
+      }
+      final savedCf = extractCodiceFiscale(billingSource);
+      if ((_billing['codice_fiscale'] ?? '').isEmpty && savedCf != null) {
+        _billing['codice_fiscale'] = savedCf;
       }
       for (final entry in shippingSource.entries) {
         final val = entry.value?.toString() ?? '';
@@ -512,21 +595,39 @@ class _HeadlessCheckoutFormState extends ConsumerState<_HeadlessCheckoutForm> {
     final states = asJsonMap(stateMap[country]) ?? {};
     final locale =
         asJsonMap(asJsonMap(widget.config['country_locale'])?[country]) ?? {};
-    return fields.map((original) {
+    var hasCodiceFiscale = false;
+    final widgets = fields.map((original) {
       final name = original['name']?.toString() ?? '';
       final field = {...original, ...?asJsonMap(locale[name])};
       if (field['hidden'] == true) return SizedBox.shrink();
-      final required = field['required'] == true;
+      final isCodiceFiscale =
+          codiceFiscaleFieldNames.contains(name.toLowerCase()) ||
+          codiceFiscaleFieldNames.contains(
+            (original['key']?.toString() ?? '').toLowerCase(),
+          );
+      if (isCodiceFiscale) hasCodiceFiscale = true;
+      final required =
+          field['required'] == true ||
+          (isCodiceFiscale && isItalyCountry(country));
       final options = name == 'country'
           ? countries
           : name == 'state'
           ? states
           : asJsonMap(field['options']) ?? {};
       final label = '${field['label'] ?? name}${required ? ' *' : ''}';
-      String? validate(String? value) =>
-          required && (value == null || value.trim().isEmpty)
-          ? context.l10n.required
-          : null;
+      String? validate(String? value) {
+        if (isCodiceFiscale) {
+          return validateCodiceFiscale(
+            context,
+            value: value,
+            country: country,
+            forceRequired: field['required'] == true,
+          );
+        }
+        return required && (value == null || value.trim().isEmpty)
+            ? context.l10n.required
+            : null;
+      }
       if (options.isNotEmpty) {
         return DropdownButtonFormField<String>(
           key: ValueKey('$kind-$name-$country-${values[name]}'),
@@ -554,6 +655,9 @@ class _HeadlessCheckoutFormState extends ConsumerState<_HeadlessCheckoutForm> {
         initialValue: values[name] ?? '',
         decoration: InputDecoration(labelText: label),
         validator: validate,
+        textCapitalization: isCodiceFiscale
+            ? TextCapitalization.characters
+            : TextCapitalization.none,
         keyboardType: name == 'email'
             ? TextInputType.emailAddress
             : name == 'phone'
@@ -561,11 +665,38 @@ class _HeadlessCheckoutFormState extends ConsumerState<_HeadlessCheckoutForm> {
             : TextInputType.streetAddress,
         textInputAction: TextInputAction.next,
         onChanged: (value) {
-          values[name] = value.trim();
+          values[name] = isCodiceFiscale
+              ? value.trim().toUpperCase()
+              : value.trim();
           _changed();
         },
       );
     }).toList();
+
+    if (kind == 'billing' && !hasCodiceFiscale) {
+      final isItaly = isItalyCountry(country);
+      widgets.add(
+        TextFormField(
+          key: ValueKey('billing-codice_fiscale-$country'),
+          initialValue: values['codice_fiscale'] ?? '',
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(
+            labelText: '${context.l10n.codiceFiscale}${isItaly ? ' *' : ''}',
+          ),
+          validator: (value) => validateCodiceFiscale(
+            context,
+            value: value,
+            country: country,
+          ),
+          textInputAction: TextInputAction.next,
+          onChanged: (value) {
+            values['codice_fiscale'] = value.trim().toUpperCase();
+            _changed();
+          },
+        ),
+      );
+    }
+    return widgets;
   }
 
   @override
@@ -685,7 +816,7 @@ class _HeadlessCheckoutFormState extends ConsumerState<_HeadlessCheckoutForm> {
                   ),
             ],
             if (_methods.isEmpty && _pendingBody == null)
-              _RedirectCheckout(
+              _WebCheckoutFallbackButton(
                 label: widget.config['checkout_redirect_label']?.toString(),
               ),
             for (final method in _methods)

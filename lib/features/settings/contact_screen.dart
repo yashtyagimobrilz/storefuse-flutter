@@ -21,12 +21,16 @@ const String drBiavaPhotoAsset = 'assets/branding/dr_pier_mario_biava.jpg';
 /// Primary contact and free consultation email address for Novacell.
 const String novacellContactEmail = 'info@novacell.com';
 
+/// Date when Novacell's Milan office address switches to Piazza San Sepolcro 2.
+final DateTime novacellAddressChangeDate = DateTime(2027, 1, 1);
+
 /// Displays Dr. Biava's free consultation info, API-driven contact form, and Novacell contacts.
 class ContactScreen extends ConsumerStatefulWidget {
   const ContactScreen({
     super.key,
     this.onLaunchUri,
     this.formId = defaultContactFormId,
+    this.currentDate,
   });
 
   /// Optional URI launcher override used in tests.
@@ -34,6 +38,9 @@ class ContactScreen extends ConsumerStatefulWidget {
 
   /// Contact form ID fetched from `GET /contact-forms/<formId>`.
   final int formId;
+
+  /// Optional date override used in tests for scheduled address transitions.
+  final DateTime? currentDate;
 
   @override
   ConsumerState<ContactScreen> createState() => _ContactScreenState();
@@ -466,6 +473,14 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
           ref.watch(bootstrapProvider).valueOrNull?.settingsData?['app'],
         ) ??
         {};
+    final now = widget.currentDate ?? DateTime.now();
+    final useNewAddress = !now.isBefore(novacellAddressChangeDate);
+    final officeAddress = useNewAddress
+        ? l10n.contactAddressValueJan2027
+        : l10n.contactAddressValue;
+    final otherDistributorsNote = useNewAddress
+        ? l10n.contactDistributorsOtherNoteJan2027
+        : l10n.contactDistributorsOtherNote;
     final supportUrl = Uri.tryParse(app['support_url']?.toString() ?? '');
     final hasSupportUrl =
         supportUrl != null &&
@@ -572,7 +587,7 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
               const SizedBox(height: 8),
               _KeyValueLine(
                 label: l10n.contactAddressLabel,
-                value: l10n.contactAddressValue,
+                value: officeAddress,
               ),
               const SizedBox(height: 6),
               _KeyValueLine(
@@ -647,7 +662,7 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                l10n.contactDistributorsOtherNote,
+                otherDistributorsNote,
                 style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
               ),
             ],

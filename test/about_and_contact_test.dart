@@ -735,4 +735,124 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets('ContactScreen avoids rest_no_route red banner via CF7 schema fallback and switches Milan address on Jan 1, 2027', (
+    tester,
+  ) async {
+    final fakeClient = _makeFakeClient((options) {
+      if (options.uri.path == '/wp-json/storefuse/v1/contact-forms/2055') {
+        return _jsonResponse(
+          {
+            'schema': 'storefuse.error.v1',
+            'api_version': '1.1.0',
+            'error': {
+              'code': 'rest_no_route',
+              'message':
+                  "Nessun percorso fornisce una corrispondenza tra l'URL ed il metodo richiesto.",
+              'status': 404,
+            },
+          },
+          statusCode: 404,
+        );
+      }
+      if (options.uri.path ==
+          '/wp-json/contact-form-7/v1/contact-forms/2055/feedback/schema') {
+        return _jsonResponse({
+          'version': 'SWV Core 2026-09-20',
+          'locale': 'it_IT',
+          'rules': [
+            {'rule': 'required', 'field': 'your-name'},
+            {'rule': 'required', 'field': 'your-email'},
+            {'rule': 'email', 'field': 'your-email'},
+            {'rule': 'maxlength', 'field': 'your-subject', 'threshold': '400'},
+            {'rule': 'maxlength', 'field': 'your-message', 'threshold': '2000'},
+          ],
+        });
+      }
+      return _jsonResponse({
+        'contact_form_id': 2055,
+        'status': 'mail_sent',
+        'message': 'Messaggio inviato.',
+        'invalid_fields': [],
+      });
+    });
+
+    Widget buildWithDate(DateTime date) {
+      final router = GoRouter(
+        initialLocation: '/contact',
+        routes: [
+          GoRoute(
+            path: '/contact',
+            builder: (_, _) => ContactScreen(currentDate: date),
+          ),
+        ],
+      );
+      return ProviderScope(
+        overrides: [
+          isLoggedInProvider.overrideWithValue(false),
+          bootstrapProvider.overrideWith(_FakeBootstrapNotifier.new),
+          navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+          apiClientProvider.overrideWith((ref) async => fakeClient),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('it'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      );
+    }
+
+    // Before Jan 1, 2027: shows Via Mauro Macchi 27 and no red error banner.
+    await tester.pumpWidget(
+      KeyedSubtree(
+        key: const ValueKey('contact_2026'),
+        child: buildWithDate(DateTime(2026, 12, 31, 23, 59)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Nessun percorso fornisce una corrispondenza'),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('contact_form_error')), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('contact_field_your-name')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const ValueKey('contact_field_your-name')), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.textContaining('Via Mauro Macchi 27, 20124 Milano'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.textContaining('Via Mauro Macchi 27, 20124 Milano'),
+      findsWidgets,
+    );
+
+    // On and after Jan 1, 2027: automatically shows Piazza San Sepolcro 2, 20123 Milano.
+    await tester.pumpWidget(
+      KeyedSubtree(
+        key: const ValueKey('contact_2027'),
+        child: buildWithDate(DateTime(2027, 1, 1, 0, 0)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.textContaining('Piazza San Sepolcro 2, 20123 Milano'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.textContaining('Piazza San Sepolcro 2, 20123 Milano'),
+      findsWidgets,
+    );
+    expect(find.textContaining('Via Mauro Macchi 27'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

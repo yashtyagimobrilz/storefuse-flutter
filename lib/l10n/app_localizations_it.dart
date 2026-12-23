@@ -1319,4 +1319,22 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get couldNotAddProductToCart =>
       'Impossibile aggiungere questo prodotto al carrello. Riprova.';
+
+  @override
+  String get codiceFiscale => 'Codice Fiscale';
+
+  @override
+  String get codiceFiscaleRequired =>
+      'Il Codice Fiscale è obbligatorio per l\'Italia';
+
+  @override
+  String get invalidCodiceFiscale => 'Inserisci un Codice Fiscale valido';
+
+  @override
+  String get contactAddressValueJan2027 =>
+      'Piazza San Sepolcro 2, 20123 Milano';
+
+  @override
+  String get contactDistributorsOtherNoteJan2027 =>
+      'Altre linee ed estero: Novacell Biotech Company Srl — Piazza San Sepolcro 2, 20123 Milano, Tel. +39 02 4775 0809, info@novacell.com';
 }

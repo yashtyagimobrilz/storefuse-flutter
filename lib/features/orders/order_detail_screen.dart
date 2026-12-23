@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/models/codice_fiscale.dart';
 import '../../core/models/json_helpers.dart';
 import '../../core/models/order.dart';
 import '../../core/ui/show_store_error.dart';
@@ -337,6 +338,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 
   String _formatAddress(JsonMap a) {
+    final cf = extractCodiceFiscale(a);
     return [
       a['first_name'],
       a['last_name'],
@@ -344,6 +346,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       a['city'],
       a['postcode'],
       a['country'],
+      cf,
     ].whereType<String>().where((s) => s.isNotEmpty).join(', ');
   }
 

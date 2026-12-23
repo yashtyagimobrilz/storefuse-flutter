@@ -11,9 +11,12 @@ import 'package:storefuse_app/config/env.dart';
 import 'package:storefuse_app/core/api/api_exception.dart';
 import 'package:storefuse_app/core/api/storefuse_client.dart';
 import 'package:storefuse_app/core/cache/memory_cache.dart';
+import 'package:storefuse_app/core/models/address.dart';
+import 'package:storefuse_app/core/models/codice_fiscale.dart';
 import 'package:storefuse_app/core/models/json_helpers.dart';
 import 'package:storefuse_app/core/providers/providers.dart';
 import 'package:storefuse_app/core/session/nonce_store.dart';
+import 'package:storefuse_app/features/account/addresses_screen.dart';
 import 'package:storefuse_app/features/auth/auth_repository.dart';
 import 'package:storefuse_app/features/auth/auth_session_provider.dart';
 import 'package:storefuse_app/features/auth/forgot_password_screen.dart';
@@ -694,7 +697,235 @@ void main() {
 
     expect(find.text('Billing address'), findsOneWidget);
     expect(find.text('Bank Transfer'), findsOneWidget);
+    expect(find.text('Codice Fiscale (Tax Code) *'), findsOneWidget);
     expect(find.text('Place order'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('CheckoutScreen redirect mode skips intermediate Proceed to Checkout screen and opens WebView directly', (
+    tester,
+  ) async {
+    var redirectCalls = 0;
+    final dio = Dio()
+      ..httpClientAdapter = _FakeHttpAdapter((options) {
+        if (options.path == '/checkout/redirect-url') {
+          redirectCalls++;
+          return _jsonReply({
+            'data': {
+              'redirect_url': 'https://novapp.mobrilz.ai/checkout/',
+              'handoff_url': 'https://novapp.mobrilz.ai/?storefuse_checkout=1',
+              'handoff_token': 'tok-123',
+              'payment_origins': ['https://www.paypal.com'],
+            },
+          });
+        }
+        return _jsonReply({'data': {}});
+      });
+
+    final client = StoreFuseApiClient(
+      env: AppEnv.fromDartDefines(),
+      nonces: NonceStore()..wcNonce = 'wc-1',
+      cache: MemoryCache(),
+      dio: dio,
+    );
+
+    final router = GoRouter(
+      initialLocation: '/cart/checkout',
+      routes: [
+        GoRoute(
+          path: '/cart/checkout',
+          builder: (_, _) => CheckoutScreen(
+            webViewBuilder: ({
+              required String initialUrl,
+              String? handoffToken,
+              required List<String> paymentOrigins,
+            }) => Scaffold(
+              appBar: AppBar(title: const Text('Secure checkout')),
+              body: Text('WEBVIEW:$initialUrl|$handoffToken|${paymentOrigins.join(",")}'),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isLoggedInProvider.overrideWithValue(true),
+          authSessionProvider.overrideWith(
+            (ref) async => {'logged_in': true, 'email': 'user@example.com'},
+          ),
+          apiClientProvider.overrideWith((ref) async => client),
+          navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+          bootstrapProvider.overrideWith(
+            () => _StaticBootstrapNotifier(headlessCheckout: false),
+          ),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(redirectCalls, 1);
+    expect(find.text('Continue to checkout'), findsNothing);
+    expect(find.text('Proceed to Checkout'), findsNothing);
+    expect(
+      find.text(
+        'WEBVIEW:https://novapp.mobrilz.ai/?storefuse_checkout=1|tok-123|https://www.paypal.com',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AddressesScreen requires valid Codice Fiscale for Italy and saves it in billing payload', (
+    tester,
+  ) async {
+    Map<String, dynamic>? savedBilling;
+    final dio = Dio()
+      ..httpClientAdapter = _FakeHttpAdapter((options) {
+        if (options.path == '/addresses') {
+          return _jsonReply({
+            'data': {
+              'billing': {
+                'first_name': 'Mario',
+                'last_name': 'Rossi',
+                'address_1': 'Via Roma 1',
+                'city': 'Milano',
+                'postcode': '20121',
+                'country': 'IT',
+                'state': 'MI',
+                'phone': '+3902123456',
+              },
+              'shipping': {},
+            },
+          });
+        }
+        if (options.path == '/checkout/config') {
+          return _jsonReply({
+            'data': {'default_country': 'IT'},
+          });
+        }
+        if (options.path == '/addresses/billing' && options.method == 'PUT') {
+          savedBilling = Map<String, dynamic>.from(options.data as Map);
+          return _jsonReply({'data': savedBilling});
+        }
+        return _jsonReply({'data': {}});
+      });
+
+    final client = StoreFuseApiClient(
+      env: AppEnv.fromDartDefines(),
+      nonces: NonceStore()..wpNonce = 'wp-1',
+      cache: MemoryCache(),
+      dio: dio,
+    );
+
+    final router = GoRouter(
+      initialLocation: '/account/addresses',
+      routes: [
+        GoRoute(
+          path: '/account/addresses',
+          builder: (_, _) => const AddressesScreen(),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          isLoggedInProvider.overrideWithValue(true),
+          apiClientProvider.overrideWith((ref) async => client),
+          navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+          bootstrapProvider.overrideWith(
+            () => _StaticBootstrapNotifier(headlessCheckout: false),
+          ),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('it'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Codice Fiscale *'), findsOneWidget);
+
+    final saveBillingBtn = find.text('Salva fatturazione');
+    await tester.scrollUntilVisible(
+      saveBillingBtn,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(saveBillingBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(saveBillingBtn);
+    await tester.pumpAndSettle();
+
+    expect(savedBilling, isNull);
+    expect(find.text("Il Codice Fiscale è obbligatorio per l'Italia"), findsOneWidget);
+
+    final cfField = find.byKey(const ValueKey('billing_codice_fiscale_IT'));
+    await tester.scrollUntilVisible(
+      cfField,
+      -150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(cfField);
+    await tester.enterText(cfField, 'INVALIDCF');
+    await tester.scrollUntilVisible(
+      saveBillingBtn,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(saveBillingBtn);
+    await tester.tap(saveBillingBtn);
+    await tester.pumpAndSettle();
+
+    expect(savedBilling, isNull);
+    expect(find.text('Inserisci un Codice Fiscale valido'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      cfField,
+      -150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(cfField);
+    await tester.enterText(cfField, 'rssmra85m01h501z');
+    await tester.scrollUntilVisible(
+      saveBillingBtn,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(saveBillingBtn);
+    await tester.tap(saveBillingBtn);
+    await tester.pumpAndSettle();
+
+    expect(savedBilling, isNotNull);
+    expect(savedBilling?['codice_fiscale'], 'RSSMRA85M01H501Z');
+    expect(find.text('Indirizzo di fatturazione salvato'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('Italian Codice Fiscale validator and Address model accept 16-char individual and 11-digit numeric entity codes', () {
+    expect(isValidItalianCodiceFiscale('RSSMRA85M01H501Z'), isTrue);
+    expect(isValidItalianCodiceFiscale('11642120155'), isTrue);
+    expect(isValidItalianCodiceFiscale('SHORT'), isFalse);
+
+    final addr = Address.fromJson({
+      'first_name': 'Mario',
+      'last_name': 'Rossi',
+      'country': 'IT',
+      'billing_codice_fiscale': 'rssmra85m01h501z',
+    });
+    expect(addr.codiceFiscale, 'RSSMRA85M01H501Z');
+    expect(addr.toJson()['codice_fiscale'], 'RSSMRA85M01H501Z');
+    expect(addr.formattedLines, contains('RSSMRA85M01H501Z'));
   });
 }

@@ -392,5 +392,10 @@
   "resetKeyRequired": "Schlüssel zum Zurücksetzen ist erforderlich",
   "usernameOrEmailRequired": "Benutzername oder E-Mail ist erforderlich",
   "emailViaMailApp": "E-Mail an info@novacell.com",
-  "couldNotAddProductToCart": "Dieses Produkt konnte nicht in den Warenkorb gelegt werden. Bitte versuche es erneut."
+  "couldNotAddProductToCart": "Dieses Produkt konnte nicht in den Warenkorb gelegt werden. Bitte versuche es erneut.",
+  "codiceFiscale": "Steuernummer (Codice Fiscale)",
+  "codiceFiscaleRequired": "Der Codice Fiscale ist für Italien erforderlich",
+  "invalidCodiceFiscale": "Gültigen Codice Fiscale eingeben",
+  "contactAddressValueJan2027": "Piazza San Sepolcro 2, 20123 Mailand, Italien",
+  "contactDistributorsOtherNoteJan2027": "Weitere Produktlinien & Ausland: Novacell Biotech Company Srl — Piazza San Sepolcro 2, 20123 Mailand, Tel. +39 02 4775 0809, info@novacell.com"
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/models/codice_fiscale.dart';
 import '../../core/models/json_helpers.dart';
 import '../../core/widgets/address_fields.dart';
 import '../../core/widgets/app_scaffold.dart';
@@ -31,6 +32,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
   final _billCountry = ValueNotifier<String>('');
   final _billState = TextEditingController();
   final _billPhone = TextEditingController();
+  final _billCodiceFiscale = TextEditingController();
 
   final _shipFirst = TextEditingController();
   final _shipLast = TextEditingController();
@@ -67,6 +69,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     _billCountry.dispose();
     _billState.dispose();
     _billPhone.dispose();
+    _billCodiceFiscale.dispose();
     _shipFirst.dispose();
     _shipLast.dispose();
     _shipAddress1.dispose();
@@ -110,6 +113,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
       _billCountry.value = a['country']?.toString() ?? fallbackCountry;
       _billState.text = a['state']?.toString() ?? '';
       _billPhone.text = a['phone']?.toString() ?? '';
+      _billCodiceFiscale.text = extractCodiceFiscale(a) ?? '';
     } else {
       _shipFirst.text = a['first_name']?.toString() ?? '';
       _shipLast.text = a['last_name']?.toString() ?? '';
@@ -130,6 +134,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     'country': _billCountry.value.trim(),
     'state': _billState.text.trim(),
     'phone': _billPhone.text.trim(),
+    'codice_fiscale': _billCodiceFiscale.text.trim().toUpperCase(),
   };
 
   JsonMap _shippingBody() => {
@@ -245,6 +250,26 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                         labelText: context.l10n.phone,
                       ),
                       keyboardType: TextInputType.phone,
+                    ),
+                    ValueListenableBuilder<String>(
+                      valueListenable: _billCountry,
+                      builder: (context, country, _) {
+                        final isItaly = isItalyCountry(country);
+                        return TextFormField(
+                          key: ValueKey('billing_codice_fiscale_$country'),
+                          controller: _billCodiceFiscale,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: InputDecoration(
+                            labelText:
+                                '${context.l10n.codiceFiscale}${isItaly ? ' *' : ''}',
+                          ),
+                          validator: (v) => validateCodiceFiscale(
+                            context,
+                            value: v,
+                            country: country,
+                          ),
+                        );
+                      },
                     ),
                     SizedBox(height: 12),
                     FilledButton(

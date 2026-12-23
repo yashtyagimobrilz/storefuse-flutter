@@ -373,9 +373,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                     .checkThePreviousAttemptBeforePlacingAnotherOrder,
                               )
                             : null,
-                        onTap: () => context.push(
-                          pending ? '/checkout' : '/orders/confirm/$key',
-                        ),
+                        onTap: () async {
+                          await context.push(
+                            pending ? '/checkout' : '/orders/confirm/$key',
+                          );
+                          if (mounted) {
+                            await _refresh();
+                          }
+                        },
                       );
                     },
                   ),
@@ -608,7 +613,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         child: SizedBox(
                           width: double.infinity,
                           child: FilledButton(
-                            onPressed: () => context.push('/checkout'),
+                            onPressed: () async {
+                              await context.push('/checkout');
+                              if (mounted) {
+                                await _refresh();
+                              }
+                            },
                             child: Text(context.l10n.checkout),
                           ),
                         ),

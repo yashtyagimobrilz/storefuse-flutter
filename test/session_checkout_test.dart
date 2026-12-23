@@ -145,4 +145,78 @@ void main() {
     expect(html, contains('name="token" value="tok&quot;en&lt;1&gt;&amp;2"'));
     expect(html, contains('submit();'));
   });
+  test('evaluateCheckoutNavigation allows payment/reCAPTCHA subframes even with empty paymentOrigins and restricts main-frame origins', () {
+    final storeBase = Uri.parse('https://novapp.mobrilz.ai');
+
+    // Subframes (Stripe Elements, PayPal SDK, reCAPTCHA, about:blank) are
+    // allowed without triggering paymentDestinationDisabled.
+    for (final subframeUrl in [
+      'https://js.stripe.com/v3/elements-inner-card.html',
+      'https://www.paypal.com/smart/buttons',
+      'https://www.google.com/recaptcha/api2/anchor',
+      'about:blank',
+      'blob:https://novapp.mobrilz.ai/abc',
+    ]) {
+      final uri = Uri.parse(subframeUrl);
+      expect(
+        evaluateCheckoutNavigation(
+          original: uri,
+          resolved: uri,
+          storeBaseUri: storeBase,
+          paymentOrigins: const [],
+          isMainFrame: false,
+        ),
+        CheckoutNavAction.allow,
+        reason: 'subframe $subframeUrl should be allowed',
+      );
+    }
+
+    // Main-frame navigation to store origin is allowed.
+    expect(
+      evaluateCheckoutNavigation(
+        original: Uri.parse('https://novapp.mobrilz.ai/checkout/'),
+        resolved: Uri.parse('https://novapp.mobrilz.ai/checkout/'),
+        storeBaseUri: storeBase,
+        paymentOrigins: const [],
+        isMainFrame: true,
+      ),
+      CheckoutNavAction.allow,
+    );
+
+    // Main-frame navigation to unapproved external host fails with errorDestinationDisabled.
+    expect(
+      evaluateCheckoutNavigation(
+        original: Uri.parse('https://www.paypal.com/checkoutnow'),
+        resolved: Uri.parse('https://www.paypal.com/checkoutnow'),
+        storeBaseUri: storeBase,
+        paymentOrigins: const [],
+        isMainFrame: true,
+      ),
+      CheckoutNavAction.errorDestinationDisabled,
+    );
+
+    // Main-frame navigation to approved paymentOrigins succeeds.
+    expect(
+      evaluateCheckoutNavigation(
+        original: Uri.parse('https://www.paypal.com/checkoutnow'),
+        resolved: Uri.parse('https://www.paypal.com/checkoutnow'),
+        storeBaseUri: storeBase,
+        paymentOrigins: const ['https://www.paypal.com'],
+        isMainFrame: true,
+      ),
+      CheckoutNavAction.allow,
+    );
+
+    // Unsupported main-frame custom scheme triggers errorUnsupportedScheme.
+    expect(
+      evaluateCheckoutNavigation(
+        original: Uri.parse('upi://pay?pa=test'),
+        resolved: Uri.parse('upi://pay?pa=test'),
+        storeBaseUri: storeBase,
+        paymentOrigins: const [],
+        isMainFrame: true,
+      ),
+      CheckoutNavAction.errorUnsupportedScheme,
+    );
+  });
 }

@@ -10,6 +10,7 @@ import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import '../session/secure_cookie_storage.dart';
 
 import '../../config/env.dart';
+import '../../features/settings/contact_form_model.dart';
 import '../cache/memory_cache.dart';
 import '../models/json_helpers.dart';
 import '../session/nonce_store.dart';
@@ -1159,7 +1160,29 @@ class StoreFuseApiClient {
     return path;
   }
 
-  /// Fetches a Contact Form 7 definition from `GET /contact-forms/<id>`.
+  String _wpJsonEndpointUrl(String endpoint) {
+    final base = env.bridgeBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    var path = endpoint.trim();
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return path;
+    }
+    if (!path.startsWith('/')) {
+      path = '/$path';
+    }
+    if (!path.startsWith('/wp-json/')) {
+      path = '/wp-json$path';
+    }
+    return '$base$path';
+  }
+
+  bool _isCf7Endpoint(String? endpoint) {
+    if (endpoint == null) return false;
+    return endpoint.contains('contact-form-7/');
+  }
+
+  /// Fetches a Contact Form 7 definition from `GET /contact-forms/<id>`,
+  /// falling back to Contact Form 7's public `/feedback/schema` route when the
+  /// StoreFuse Bridge contact-forms endpoint is not registered (`404`).
   Future<EnvelopeResult<JsonMap>> getContactForm(int formId) async {
     final path = '/contact-forms/$formId';
     final fullUrl = '${env.apiBaseUrl}$path';
@@ -1181,6 +1204,14 @@ class StoreFuseApiClient {
         debugPrint('[ContactFormAPI] GET response: ${jsonEncode(json)}');
       }
       return result;
+    } on StoreFuseApiException catch (e) {
+      if (e.status != 404 && e.code != 'rest_no_route') {
+        if (kDebugMode) {
+          debugPrint('[ContactFormAPI] GET $fullUrl ERROR: $e');
+        }
+        rethrow;
+      }
+      return _getContactFormFromCf7Schema(formId);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[ContactFormAPI] GET $fullUrl ERROR: $e');
@@ -1189,12 +1220,47 @@ class StoreFuseApiClient {
     }
   }
 
-  /// Submits contact form fields to `POST /contact-forms/<id>/submit`.
+  Future<EnvelopeResult<JsonMap>> _getContactFormFromCf7Schema(
+    int formId,
+  ) async {
+    final schemaUrl = _wpJsonEndpointUrl(
+      '/contact-form-7/v1/contact-forms/$formId/feedback/schema',
+    );
+    if (kDebugMode) {
+      debugPrint('[ContactFormAPI] Fallback GET $schemaUrl');
+    }
+    try {
+      final response = await _dio.get<dynamic>(schemaUrl);
+      final schemaJson = _asJsonMap(response.data);
+      final data = ContactFormModel.envelopeDataFromCf7Schema(
+        formId,
+        schemaJson,
+      );
+      return EnvelopeResult(
+        schema: 'wpcf7.schema.v1',
+        apiVersion: schemaJson['version']?.toString() ?? '1.0',
+        data: data,
+      );
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  /// Submits contact form fields either to StoreFuse Bridge
+  /// (`POST /contact-forms/<id>/submit`) or directly to Contact Form 7's
+  /// multipart feedback route (`POST /wp-json/contact-form-7/v1/contact-forms/<id>/feedback`).
   Future<EnvelopeResult<JsonMap>> submitContactForm({
     required int formId,
     required Map<String, dynamic> body,
     String? submitEndpoint,
   }) async {
+    if (_isCf7Endpoint(submitEndpoint)) {
+      return _submitCf7Feedback(
+        formId: formId,
+        body: body,
+        endpoint: submitEndpoint!,
+      );
+    }
     final path = (submitEndpoint != null && submitEndpoint.trim().isNotEmpty)
         ? _normalizeNamespacePath(submitEndpoint)
         : '/contact-forms/$formId/submit';
@@ -1221,11 +1287,61 @@ class StoreFuseApiClient {
         debugPrint('[ContactFormAPI] POST response: ${jsonEncode(json)}');
       }
       return result;
+    } on StoreFuseApiException catch (e) {
+      if (e.status == 404 || e.code == 'rest_no_route') {
+        return _submitCf7Feedback(
+          formId: formId,
+          body: body,
+          endpoint: '/wp-json/contact-form-7/v1/contact-forms/$formId/feedback',
+        );
+      }
+      if (kDebugMode) {
+        debugPrint('[ContactFormAPI] POST $fullUrl ERROR: $e');
+      }
+      rethrow;
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[ContactFormAPI] POST $fullUrl ERROR: $e');
       }
       rethrow;
+    }
+  }
+
+  Future<EnvelopeResult<JsonMap>> _submitCf7Feedback({
+    required int formId,
+    required Map<String, dynamic> body,
+    required String endpoint,
+  }) async {
+    final fullUrl = _wpJsonEndpointUrl(endpoint);
+    final fields = <String, String>{
+      '_wpcf7': '$formId',
+      '_wpcf7_unit_tag': 'wpcf7-f$formId-o1',
+      '_wpcf7_container_post': '0',
+      for (final entry in body.entries)
+        entry.key: entry.value?.toString() ?? '',
+    };
+    if (kDebugMode) {
+      debugPrint('[ContactFormAPI] Multipart POST $fullUrl');
+    }
+    try {
+      final response = await _dio.post<dynamic>(
+        fullUrl,
+        data: FormData.fromMap(fields),
+      );
+      final json = _asJsonMap(response.data);
+      if (json.containsKey('error')) {
+        throw EnvelopeParser.parseError(json);
+      }
+      if (json['data'] is Map<String, dynamic>) {
+        return EnvelopeParser.parseSuccess(json, (d) => d);
+      }
+      return EnvelopeResult(
+        schema: 'wpcf7.feedback.v1',
+        apiVersion: '1.0',
+        data: json,
+      );
+    } on DioException catch (e) {
+      throw _mapDioError(e);
     }
   }
 }

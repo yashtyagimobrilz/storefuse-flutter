@@ -1,13 +1,65 @@
-import '../../l10n/l10n_context.dart';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../core/providers/providers.dart';
+import '../../l10n/l10n_context.dart';
 import '../cart/cart_provider.dart';
+
+@visibleForTesting
+enum CheckoutNavAction {
+  allow,
+  rewriteLocalHost,
+  blockSubframeSilent,
+  errorUnsupportedScheme,
+  errorDestinationDisabled,
+}
+
+/// Classifies a WebView navigation request so embedded payment SDK iframes
+/// (Stripe Elements, PayPal buttons, reCAPTCHA, 3DS subframes) are allowed
+/// without triggering main-frame destination errors, while top-level navigations
+/// remain restricted to the store origin or Bridge-approved `paymentOrigins`.
+@visibleForTesting
+CheckoutNavAction evaluateCheckoutNavigation({
+  required Uri? original,
+  required Uri? resolved,
+  required Uri storeBaseUri,
+  required List<String> paymentOrigins,
+  required bool isMainFrame,
+}) {
+  if (!isMainFrame) {
+    if (original == null) return CheckoutNavAction.blockSubframeSilent;
+    const allowedSubframeSchemes = {'https', 'about', 'blob', 'data'};
+    if (allowedSubframeSchemes.contains(original.scheme)) {
+      return CheckoutNavAction.allow;
+    }
+    if (original.scheme == 'http' &&
+        resolved != null &&
+        resolved.origin == storeBaseUri.origin) {
+      return CheckoutNavAction.allow;
+    }
+    return CheckoutNavAction.blockSubframeSilent;
+  }
+
+  if (original == null || !{'http', 'https'}.contains(original.scheme)) {
+    return CheckoutNavAction.errorUnsupportedScheme;
+  }
+  final uri = resolved ?? original;
+  final allowed =
+      uri.origin == storeBaseUri.origin ||
+      (uri.scheme == 'https' && paymentOrigins.contains(uri.origin));
+  if (!allowed) {
+    return CheckoutNavAction.errorDestinationDisabled;
+  }
+  if (original != uri) {
+    return CheckoutNavAction.rewriteLocalHost;
+  }
+  return CheckoutNavAction.allow;
+}
 
 /// Builds a same-origin auto-submitting POST form document for the checkout
 /// handoff token so WebViews send the store's `Origin` and `Sec-Fetch-Site:
@@ -91,34 +143,60 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
           },
           onNavigationRequest: (request) async {
             final original = Uri.tryParse(request.url);
-            if (original == null ||
-                !{'http', 'https'}.contains(original.scheme)) {
-              if (mounted) {
-                setState(
-                  () => _error = _CheckoutWebError.unsupportedPaymentLink,
-                );
-              }
-              return NavigationDecision.prevent;
+            final uri = original == null ? null : _localUrl(original);
+            final storeBase = Uri.parse(ref.read(appEnvProvider).bridgeBaseUrl);
+            final action = evaluateCheckoutNavigation(
+              original: original,
+              resolved: uri,
+              storeBaseUri: storeBase,
+              paymentOrigins: widget.paymentOrigins,
+              isMainFrame: request.isMainFrame,
+            );
+            switch (action) {
+              case CheckoutNavAction.blockSubframeSilent:
+                if (kDebugMode) {
+                  debugPrint(
+                    '[CheckoutWebView] Blocked subframe URL: ${request.url}',
+                  );
+                }
+                return NavigationDecision.prevent;
+              case CheckoutNavAction.errorUnsupportedScheme:
+                if (mounted) {
+                  setState(
+                    () => _error = _CheckoutWebError.unsupportedPaymentLink,
+                  );
+                }
+                return NavigationDecision.prevent;
+              case CheckoutNavAction.errorDestinationDisabled:
+                if (kDebugMode) {
+                  debugPrint(
+                    '[CheckoutWebView] Blocked unapproved main-frame origin '
+                    '${uri?.origin ?? request.url} '
+                    '(paymentOrigins=${widget.paymentOrigins})',
+                  );
+                }
+                if (mounted) {
+                  setState(
+                    () => _error = _CheckoutWebError.paymentDestinationDisabled,
+                  );
+                }
+                return NavigationDecision.prevent;
+              case CheckoutNavAction.rewriteLocalHost:
+                if (uri != null) {
+                  if (await _maybeComplete(uri)) {
+                    return NavigationDecision.prevent;
+                  }
+                  await _controller.loadRequest(uri);
+                }
+                return NavigationDecision.prevent;
+              case CheckoutNavAction.allow:
+                if (request.isMainFrame &&
+                    uri != null &&
+                    await _maybeComplete(uri)) {
+                  return NavigationDecision.prevent;
+                }
+                return NavigationDecision.navigate;
             }
-            final uri = _localUrl(original);
-            final allowed =
-                _storeOrigin(uri) ||
-                (uri.scheme == 'https' &&
-                    widget.paymentOrigins.contains(uri.origin));
-            if (!allowed) {
-              if (mounted) {
-                setState(
-                  () => _error = _CheckoutWebError.paymentDestinationDisabled,
-                );
-              }
-              return NavigationDecision.prevent;
-            }
-            if (await _maybeComplete(uri)) return NavigationDecision.prevent;
-            if (original != uri && request.isMainFrame) {
-              await _controller.loadRequest(uri);
-              return NavigationDecision.prevent;
-            }
-            return NavigationDecision.navigate;
           },
           onPageFinished: (url) {
             final parsed = Uri.tryParse(url);
@@ -204,7 +282,11 @@ class _CheckoutWebViewScreenState extends ConsumerState<CheckoutWebViewScreen> {
     canPop: false,
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop && mounted) {
-        Navigator.of(context).pop(_orderVerified);
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(_orderVerified);
+        } else {
+          context.go('/cart');
+        }
       }
     },
     child: Scaffold(

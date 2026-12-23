@@ -1314,4 +1314,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get couldNotAddProductToCart =>
       'Could not add this product to your cart. Please try again.';
+
+  @override
+  String get codiceFiscale => 'Codice Fiscale (Tax Code)';
+
+  @override
+  String get codiceFiscaleRequired => 'Codice Fiscale is required for Italy';
+
+  @override
+  String get invalidCodiceFiscale => 'Enter a valid Codice Fiscale';
+
+  @override
+  String get contactAddressValueJan2027 =>
+      'Piazza San Sepolcro 2, 20123 Milan, Italy';
+
+  @override
+  String get contactDistributorsOtherNoteJan2027 =>
+      'Other product lines & international: Novacell Biotech Company Srl — Piazza San Sepolcro 2, 20123 Milan, Tel. +39 02 4775 0809, info@novacell.com';
 }

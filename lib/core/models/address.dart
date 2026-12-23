@@ -1,3 +1,4 @@
+import 'codice_fiscale.dart';
 import 'json_helpers.dart';
 
 class Address {
@@ -12,6 +13,7 @@ class Address {
     this.state,
     this.postcode,
     this.country,
+    this.codiceFiscale,
   });
 
   final String? firstName;
@@ -24,6 +26,7 @@ class Address {
   final String? state;
   final String? postcode;
   final String? country;
+  final String? codiceFiscale;
 
   factory Address.fromJson(JsonMap json) {
     return Address(
@@ -37,6 +40,7 @@ class Address {
       state: json['state']?.toString(),
       postcode: json['postcode']?.toString(),
       country: json['country']?.toString(),
+      codiceFiscale: extractCodiceFiscale(json),
     );
   }
 
@@ -51,6 +55,7 @@ class Address {
     if (state != null) 'state': state,
     if (postcode != null) 'postcode': postcode,
     if (country != null) 'country': country,
+    if (codiceFiscale != null) 'codice_fiscale': codiceFiscale,
   };
 
   String get formattedLines {
@@ -66,6 +71,7 @@ class Address {
           postcode,
         ].where((e) => e != null && e.isNotEmpty).join(', '),
       if (country != null && country!.isNotEmpty) country!,
+      if (codiceFiscale != null && codiceFiscale!.isNotEmpty) codiceFiscale!,
       if (email != null && email!.isNotEmpty) email!,
       if (phone != null && phone!.isNotEmpty) phone!,
     ];

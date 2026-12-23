@@ -176,4 +176,123 @@ void main() {
     );
     expect((recordedRequests[1].data as Map)['your-consent'], '1');
   });
+
+  test('getContactForm and submitContactForm fall back to CF7 feedback/schema and multipart feedback on 404 rest_no_route', () async {
+    final recordedRequests = <({String method, String path, dynamic data})>[];
+    final dio = Dio()
+      ..httpClientAdapter = FakeTransport((options) {
+        recordedRequests.add((
+          method: options.method,
+          path: options.uri.path,
+          data: options.data,
+        ));
+        if (options.uri.path == '/wp-json/storefuse/v1/contact-forms/2055') {
+          return ResponseBody.fromString(
+            jsonEncode({
+              'schema': 'storefuse.error.v1',
+              'api_version': '1.1.0',
+              'error': {
+                'code': 'rest_no_route',
+                'message':
+                    "Nessun percorso fornisce una corrispondenza tra l'URL ed il metodo richiesto.",
+                'status': 404,
+              },
+            }),
+            404,
+            headers: {
+              Headers.contentTypeHeader: ['application/json'],
+            },
+          );
+        }
+        if (options.uri.path ==
+            '/wp-json/contact-form-7/v1/contact-forms/2055/feedback/schema') {
+          return ResponseBody.fromString(
+            jsonEncode({
+              'version': 'SWV Core 2026-09-20',
+              'locale': 'it_IT',
+              'rules': [
+                {'rule': 'required', 'field': 'your-name'},
+                {'rule': 'required', 'field': 'your-email'},
+                {'rule': 'email', 'field': 'your-email'},
+                {'rule': 'maxlength', 'field': 'your-subject', 'threshold': '400'},
+                {'rule': 'maxlength', 'field': 'your-message', 'threshold': '2000'},
+              ],
+            }),
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/json'],
+            },
+          );
+        }
+        if (options.uri.path ==
+            '/wp-json/contact-form-7/v1/contact-forms/2055/feedback') {
+          return ResponseBody.fromString(
+            jsonEncode({
+              'contact_form_id': 2055,
+              'status': 'mail_sent',
+              'message': 'Grazie per il tuo messaggio. È stato inviato.',
+              'invalid_fields': [],
+            }),
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/json'],
+            },
+          );
+        }
+        return ResponseBody.fromString('{}', 404);
+      });
+
+    final client = StoreFuseApiClient(
+      env: AppEnv.fromDartDefines(),
+      nonces: NonceStore(),
+      cache: MemoryCache(),
+      dio: dio,
+    );
+
+    final formEnvelope = await client.getContactForm(2055);
+    final form = ContactFormModel.fromJson(formEnvelope.data);
+    expect(form.id, 2055);
+    expect(
+      form.submitEndpoint,
+      '/wp-json/contact-form-7/v1/contact-forms/2055/feedback',
+    );
+    expect(
+      form.inputFields.map((f) => (f.name, f.basetype, f.required)).toList(),
+      [
+        ('your-name', 'text', true),
+        ('your-email', 'email', true),
+        ('your-subject', 'text', false),
+        ('your-message', 'textarea', false),
+      ],
+    );
+
+    final submitEnvelope = await client.submitContactForm(
+      formId: form.id,
+      submitEndpoint: form.submitEndpoint,
+      body: {
+        'your-name': 'Mario Rossi',
+        'your-email': 'mario@example.com',
+        'your-subject': 'Info',
+        'your-message': 'Buongiorno',
+        'your-consent': '1',
+      },
+    );
+    final submission = ContactFormSubmissionResult.fromJson(submitEnvelope.data);
+    expect(submission.submitted, isTrue);
+    expect(submission.status, 'mail_sent');
+
+    expect(recordedRequests.map((r) => '${r.method} ${r.path}').toList(), [
+      'GET /wp-json/storefuse/v1/contact-forms/2055',
+      'GET /wp-json/contact-form-7/v1/contact-forms/2055/feedback/schema',
+      'POST /wp-json/contact-form-7/v1/contact-forms/2055/feedback',
+    ]);
+
+    final formData = recordedRequests.last.data as FormData;
+    final fieldMap = Map.fromEntries(formData.fields);
+    expect(fieldMap['_wpcf7'], '2055');
+    expect(fieldMap['_wpcf7_unit_tag'], 'wpcf7-f2055-o1');
+    expect(fieldMap['your-name'], 'Mario Rossi');
+    expect(fieldMap['your-email'], 'mario@example.com');
+    expect(fieldMap['your-consent'], '1');
+  });
 }

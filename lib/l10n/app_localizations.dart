@@ -2460,6 +2460,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not add this product to your cart. Please try again.'**
   String get couldNotAddProductToCart;
+
+  /// No description provided for @codiceFiscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Codice Fiscale (Tax Code)'**
+  String get codiceFiscale;
+
+  /// No description provided for @codiceFiscaleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Codice Fiscale is required for Italy'**
+  String get codiceFiscaleRequired;
+
+  /// No description provided for @invalidCodiceFiscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Codice Fiscale'**
+  String get invalidCodiceFiscale;
+
+  /// No description provided for @contactAddressValueJan2027.
+  ///
+  /// In en, this message translates to:
+  /// **'Piazza San Sepolcro 2, 20123 Milan, Italy'**
+  String get contactAddressValueJan2027;
+
+  /// No description provided for @contactDistributorsOtherNoteJan2027.
+  ///
+  /// In en, this message translates to:
+  /// **'Other product lines & international: Novacell Biotech Company Srl — Piazza San Sepolcro 2, 20123 Milan, Tel. +39 02 4775 0809, info@novacell.com'**
+  String get contactDistributorsOtherNoteJan2027;
 }
 
 class _AppLocalizationsDelegate

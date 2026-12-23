@@ -392,5 +392,10 @@
   "resetKeyRequired": "مفتاح إعادة التعيين مطلوب",
   "usernameOrEmailRequired": "اسم المستخدم أو البريد الإلكتروني مطلوب",
   "emailViaMailApp": "راسل info@novacell.com",
-  "couldNotAddProductToCart": "تعذّر إضافة هذا المنتج إلى سلة التسوق. يُرجى المحاولة مرة أخرى."
+  "couldNotAddProductToCart": "تعذّر إضافة هذا المنتج إلى سلة التسوق. يُرجى المحاولة مرة أخرى.",
+  "codiceFiscale": "الرمز الضريبي (Codice Fiscale)",
+  "codiceFiscaleRequired": "الرمز الضريبي (Codice Fiscale) مطلوب لإيطاليا",
+  "invalidCodiceFiscale": "أدخل رمزاً ضريبياً (Codice Fiscale) صالحاً",
+  "contactAddressValueJan2027": "Piazza San Sepolcro 2، 20123 ميلانو، إيطاليا",
+  "contactDistributorsOtherNoteJan2027": "باقي المنتجات والتوزيع الدولي: Novacell Biotech Company Srl — Piazza San Sepolcro 2، 20123 ميلانو، هاتف ‎+39 02 4775 0809، info@novacell.com"
 }

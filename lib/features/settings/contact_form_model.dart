@@ -78,6 +78,103 @@ class ContactFormModel {
       messages: messages,
     );
   }
+
+  /// Synthesizes a `storefuse.contact_form.v1` data map from Contact Form 7's
+  /// public `GET /wp-json/contact-form-7/v1/contact-forms/<id>/feedback/schema`
+  /// response when the StoreFuse Bridge `/contact-forms/<id>` route is absent.
+  static JsonMap envelopeDataFromCf7Schema(int formId, JsonMap schemaJson) {
+    final rawRules = asJsonList(schemaJson['rules']);
+    final rulesByField = <String, List<JsonMap>>{};
+    for (final rule in rawRules) {
+      final fieldName = rule['field']?.toString().trim() ?? '';
+      if (fieldName.isEmpty) continue;
+      rulesByField.putIfAbsent(fieldName, () => []).add(rule);
+    }
+
+    final fields = <JsonMap>[];
+    if (rulesByField.isEmpty) {
+      fields.addAll([
+        {
+          'type': 'text*',
+          'basetype': 'text',
+          'name': 'your-name',
+          'required': true,
+        },
+        {
+          'type': 'email*',
+          'basetype': 'email',
+          'name': 'your-email',
+          'required': true,
+        },
+        {
+          'type': 'text',
+          'basetype': 'text',
+          'name': 'your-subject',
+          'required': false,
+        },
+        {
+          'type': 'textarea',
+          'basetype': 'textarea',
+          'name': 'your-message',
+          'required': false,
+        },
+      ]);
+    } else {
+      for (final entry in rulesByField.entries) {
+        final name = entry.key;
+        final fieldRules = entry.value;
+        final isRequired = fieldRules.any((r) => r['rule'] == 'required');
+        final isEmail =
+            fieldRules.any((r) => r['rule'] == 'email') ||
+            name.contains('email');
+        final isPhone =
+            fieldRules.any((r) => r['rule'] == 'tel') ||
+            name.contains('phone') ||
+            name.contains('tel');
+        final isUrl = fieldRules.any((r) => r['rule'] == 'url');
+        var maxLength = 0;
+        for (final rule in fieldRules) {
+          if (rule['rule'] == 'maxlength') {
+            final threshold = parseInt(rule['threshold']);
+            if (threshold > maxLength) maxLength = threshold;
+          }
+        }
+        final basetype = isEmail
+            ? 'email'
+            : isPhone
+            ? 'tel'
+            : isUrl
+            ? 'url'
+            : (name.contains('message') || maxLength >= 1000)
+            ? 'textarea'
+            : 'text';
+        fields.add({
+          'type': isRequired ? '$basetype*' : basetype,
+          'basetype': basetype,
+          'name': name,
+          'required': isRequired,
+        });
+      }
+    }
+
+    fields.add({
+      'type': 'acceptance',
+      'basetype': 'acceptance',
+      'name': 'your-consent',
+      'required': false,
+    });
+
+    return {
+      'id': formId,
+      'slug': 'contact-form-$formId',
+      'title': 'Contact form $formId',
+      'locale': schemaJson['locale']?.toString() ?? '',
+      'subscribers_only': false,
+      'submit_endpoint': '/wp-json/contact-form-7/v1/contact-forms/$formId/feedback',
+      'fields': fields,
+      'messages': <String, String>{},
+    };
+  }
 }
 
 /// Single field descriptor inside a [ContactFormModel].
