@@ -2490,6 +2490,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other product lines & international: Novacell Biotech Company Srl — Piazza San Sepolcro 2, 20123 Milan, Tel. +39 02 4775 0809, info@novacell.com'**
   String get contactDistributorsOtherNoteJan2027;
+
+  /// No description provided for @removeFromCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from cart'**
+  String get removeFromCart;
 }
 
 class _AppLocalizationsDelegate

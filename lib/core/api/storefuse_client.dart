@@ -689,13 +689,10 @@ class StoreFuseApiClient {
     return EnvelopeParser.parseSuccess(json, (d) => d);
   }
 
-  /// Adds an item via WooCommerce Store API (`POST /wp-json/wc/store/v1/cart/add-item`)
-  /// using the shared logged-in session cookies + `wc_store_api` nonce, then
-  /// re-reads `/storefuse/v1/cart` so callers always get a `storefuse.cart.v1` map.
-  Future<JsonMap> wcStoreCartAdd({
-    required int productId,
-    int quantity = 1,
-  }) async {
+  Future<JsonMap> _wcStoreCartPost(
+    String path,
+    Map<String, dynamic> data,
+  ) async {
     if (nonces.wcNonce == null || nonces.wcNonce!.isEmpty) {
       await bootstrapNonces();
     }
@@ -709,8 +706,8 @@ class StoreFuseApiClient {
     final base = env.bridgeBaseUrl.replaceAll(RegExp(r'/+$'), '');
     try {
       await _dio.post<dynamic>(
-        '$base/wp-json/wc/store/v1/cart/add-item',
-        data: {'id': productId, 'quantity': quantity},
+        '$base/wp-json/wc/store/v1$path',
+        data: data,
         options: Options(headers: {'Nonce': wcNonce}),
       );
     } on DioException catch (e) {
@@ -718,6 +715,23 @@ class StoreFuseApiClient {
     }
     return (await getCart()).data;
   }
+
+  /// Adds an item via WooCommerce Store API (`POST /wp-json/wc/store/v1/cart/add-item`)
+  /// using the shared logged-in session cookies + `wc_store_api` nonce, then
+  /// re-reads `/storefuse/v1/cart` so callers always get a `storefuse.cart.v1` map.
+  Future<JsonMap> wcStoreCartAdd({
+    required int productId,
+    int quantity = 1,
+  }) => _wcStoreCartPost('/cart/add-item', {
+    'id': productId,
+    'quantity': quantity,
+  });
+
+  /// Removes a coupon via WooCommerce Store API (`POST /wp-json/wc/store/v1/cart/remove-coupon`)
+  /// using the shared logged-in session cookies + `wc_store_api` nonce, then
+  /// re-reads `/storefuse/v1/cart` so callers always get a `storefuse.cart.v1` map.
+  Future<JsonMap> wcStoreCartRemoveCoupon(String code) =>
+      _wcStoreCartPost('/cart/remove-coupon', {'code': code});
 
   Future<EnvelopeResult<JsonMap>> cartUpdate(Map<String, dynamic> body) async {
     final json = await _mutateEnvelope(

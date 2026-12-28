@@ -397,5 +397,6 @@
   "codiceFiscaleRequired": "Il Codice Fiscale è obbligatorio per l'Italia",
   "invalidCodiceFiscale": "Inserisci un Codice Fiscale valido",
   "contactAddressValueJan2027": "Piazza San Sepolcro 2, 20123 Milano",
-  "contactDistributorsOtherNoteJan2027": "Altre linee ed estero: Novacell Biotech Company Srl — Piazza San Sepolcro 2, 20123 Milano, Tel. +39 02 4775 0809, info@novacell.com"
+  "contactDistributorsOtherNoteJan2027": "Altre linee ed estero: Novacell Biotech Company Srl — Piazza San Sepolcro 2, 20123 Milano, Tel. +39 02 4775 0809, info@novacell.com",
+  "removeFromCart": "Rimuovi dal carrello"
 }

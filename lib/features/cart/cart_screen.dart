@@ -30,6 +30,7 @@ class CartScreen extends ConsumerStatefulWidget {
 class _CartScreenState extends ConsumerState<CartScreen> {
   final _couponController = TextEditingController();
   final _couponFocusNode = FocusNode();
+  final _removingCoupons = <String>{};
   late final Future<Map<String, dynamic>> _recovery;
   String? _activeQuantityKey;
   QuantitySelectorSession? _activeQuantitySession;
@@ -83,6 +84,56 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
   Future<void> _refresh() => ref.read(cartProvider.notifier).refresh();
 
+  Future<void> _applyCoupon() async {
+    final code = _couponController.text.trim();
+    FocusScope.of(context).unfocus();
+    if (code.isEmpty) return;
+    try {
+      await ref.read(cartProvider.notifier).applyCoupon(code);
+      if (mounted) {
+        _couponController.clear();
+      }
+    } on StoreFuseApiException catch (e) {
+      if (!mounted) return;
+      SnackBarHelper.showException(context, e);
+    } catch (e) {
+      if (!mounted) return;
+      showStoreError(context, e);
+    }
+  }
+
+  Future<void> _removeCoupon(String code) async {
+    final normalized = code.trim().toLowerCase();
+    if (normalized.isEmpty || _removingCoupons.contains(normalized)) return;
+    setState(() => _removingCoupons.add(normalized));
+    try {
+      await ref.read(cartProvider.notifier).removeCoupon(code);
+    } on StoreFuseApiException catch (e) {
+      if (!mounted) return;
+      SnackBarHelper.showException(context, e);
+    } catch (e) {
+      if (!mounted) return;
+      showStoreError(context, e);
+    } finally {
+      if (mounted) {
+        setState(() => _removingCoupons.remove(normalized));
+      }
+    }
+  }
+
+  Future<void> _removeCartLine(String key) async {
+    if (key.isEmpty) return;
+    try {
+      await ref.read(cartProvider.notifier).removeLine(key);
+    } on StoreFuseApiException catch (e) {
+      if (!mounted) return;
+      SnackBarHelper.showException(context, e);
+    } catch (e) {
+      if (!mounted) return;
+      showStoreError(context, e);
+    }
+  }
+
   void _openEmptyCta(BuildContext context, String href) {
     final route = storeHrefToRoute(href);
     if (route == null) return;
@@ -116,20 +167,19 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               spacing: 8,
               children: coupons.map((c) {
                 final code = c['code']?.toString() ?? '';
+                final isRemoving =
+                    _removingCoupons.contains(code.trim().toLowerCase());
                 return InputChip(
+                  key: ValueKey('coupon_chip_$code'),
                   label: Text(code),
-                  onDeleted: code.isEmpty
-                      ? null
-                      : () async {
-                          try {
-                            await ref
-                                .read(cartProvider.notifier)
-                                .removeCoupon(code);
-                          } on StoreFuseApiException catch (e) {
-                            if (!context.mounted) return;
-                            SnackBarHelper.showException(context, e);
-                          }
-                        },
+                  deleteIcon: isRemoving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : null,
+                  onDeleted: code.isEmpty ? null : () => _removeCoupon(code),
                 );
               }).toList(),
             ),
@@ -144,6 +194,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     controller: _couponController,
                     focusNode: _couponFocusNode,
                     textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _applyCoupon(),
                     decoration: InputDecoration(
                       labelText: context.l10n.couponCode,
                     ),
@@ -151,17 +202,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.check),
-                  onPressed: () async {
-                    FocusScope.of(context).unfocus();
-                    try {
-                      await ref
-                          .read(cartProvider.notifier)
-                          .applyCoupon(_couponController.text.trim());
-                    } on StoreFuseApiException catch (e) {
-                      if (!context.mounted) return;
-                      SnackBarHelper.showException(context, e);
-                    }
-                  },
+                  onPressed: cart.loading ? null : _applyCoupon,
                 ),
               ],
             ),
@@ -475,9 +516,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                       color: Colors.white,
                                     ),
                                   ),
-                                  onDismissed: (_) => ref
-                                      .read(cartProvider.notifier)
-                                      .removeLine(key),
+                                  onDismissed: (_) => _removeCartLine(key),
                                   child: Column(
                                     children: [
                                       Padding(
@@ -547,6 +586,37 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                                       ),
                                                     ],
                                                   ),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                IconButton(
+                                                  key: ValueKey(
+                                                    'cart_remove_$key',
+                                                  ),
+                                                  icon: const Icon(
+                                                    Icons.close,
+                                                    size: 20,
+                                                  ),
+                                                  tooltip: context
+                                                      .l10n
+                                                      .removeFromCart,
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                  padding: EdgeInsets.zero,
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                        minWidth: 36,
+                                                        minHeight: 36,
+                                                      ),
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                  onPressed:
+                                                      cart.loading ||
+                                                          key.isEmpty
+                                                      ? null
+                                                      : () => _removeCartLine(
+                                                          key,
+                                                        ),
                                                 ),
                                               ],
                                             ),

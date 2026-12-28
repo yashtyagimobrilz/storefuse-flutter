@@ -234,10 +234,15 @@ class CartNotifier extends Notifier<CartState> {
       _requireAuthenticated();
       state = state.copyWith(loading: true, error: null);
       try {
-        final cart = await _withNonceRecovery(
-          (client) async =>
-              (await client.cartRemove({'cart_item_key': key, 'key': key})).data,
-        );
+        final cart = await _withNonceRecovery((client) async {
+          if (client.nonces.wcNonce == null) {
+            await client.bootstrapNonces();
+          }
+          return (await client.cartRemove({
+            'cart_item_key': key,
+            'key': key,
+          })).data;
+        });
         state = CartState(data: cart);
       } on StoreFuseApiException catch (e) {
         state = state.copyWith(loading: false, error: e);
@@ -246,17 +251,33 @@ class CartNotifier extends Notifier<CartState> {
     });
   }
 
+  static bool _hasCoupon(JsonMap? cartData, String code) {
+    final target = code.trim().toLowerCase();
+    if (target.isEmpty) return false;
+    for (final coupon in asJsonList(cartData?['coupons'])) {
+      final applied = coupon['code']?.toString().trim().toLowerCase() ?? '';
+      if (applied == target) return true;
+    }
+    return false;
+  }
+
   Future<void> applyCoupon(String code) async {
     _requireAuthenticated();
     await _enqueue(() async {
       _requireAuthenticated();
-      final cart = await _withNonceRecovery((client) async {
-        if (client.nonces.wcNonce == null) {
-          await client.bootstrapNonces();
-        }
-        return (await client.cartApplyCoupon(code)).data;
-      });
-      state = CartState(data: cart);
+      state = state.copyWith(loading: true, error: null);
+      try {
+        final cart = await _withNonceRecovery((client) async {
+          if (client.nonces.wcNonce == null) {
+            await client.bootstrapNonces();
+          }
+          return (await client.cartApplyCoupon(code)).data;
+        });
+        state = CartState(data: cart);
+      } catch (_) {
+        state = state.copyWith(loading: false, error: null);
+        rethrow;
+      }
     });
   }
 
@@ -264,13 +285,44 @@ class CartNotifier extends Notifier<CartState> {
     _requireAuthenticated();
     await _enqueue(() async {
       _requireAuthenticated();
-      final cart = await _withNonceRecovery((client) async {
-        if (client.nonces.wcNonce == null) {
-          await client.bootstrapNonces();
-        }
-        return (await client.cartRemoveCoupon(code)).data;
-      });
-      state = CartState(data: cart);
+      state = state.copyWith(loading: true, error: null);
+      try {
+        final cart = await _withNonceRecovery((client) async {
+          if (client.nonces.wcNonce == null) {
+            await client.bootstrapNonces();
+          }
+          try {
+            final removedCart = (await client.cartRemoveCoupon(code)).data;
+            if (!_hasCoupon(removedCart, code)) {
+              return removedCart;
+            }
+          } on StoreFuseApiException catch (e) {
+            if (e.isOffline || e.code == 'missing_wc_nonce') {
+              rethrow;
+            }
+          }
+          // StoreFuse Bridge DELETE /cart/coupon can fail with "This coupon is
+          // not applied to your cart." even when active, or return 200 without
+          // removing it. Fall back to WooCommerce Store API on the same session.
+          try {
+            return await client.wcStoreCartRemoveCoupon(code);
+          } on StoreFuseApiException catch (wcError) {
+            if (!wcError.isOffline && wcError.code != 'missing_wc_nonce') {
+              try {
+                final freshCart = (await client.getCart()).data;
+                if (!_hasCoupon(freshCart, code)) {
+                  return freshCart;
+                }
+              } catch (_) {}
+            }
+            rethrow;
+          }
+        });
+        state = CartState(data: cart);
+      } catch (_) {
+        state = state.copyWith(loading: false, error: null);
+        rethrow;
+      }
     });
   }
 }

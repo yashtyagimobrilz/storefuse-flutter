@@ -760,4 +760,328 @@ void main() {
       expect(cartItems.map((e) => e['product_id']), [59035, 59047]);
     },
   );
+
+  test(
+    'CartNotifier.removeCoupon falls back to WC Store API on Bridge error or no-op and recovers invalid nonce',
+    () async {
+      final coupons = <Map<String, dynamic>>[
+        {
+          'code': 'amici-biava',
+          'discount': {'raw': 39.65, 'formatted': '39,65€'},
+        },
+        {
+          'code': 'SAVE10',
+          'discount': {'raw': 10.0, 'formatted': '10,00€'},
+        },
+      ];
+      var storeAttempts = 0;
+      final recorded = <({String method, String path, Map<String, dynamic> headers})>[];
+
+      Map<String, dynamic> cartPayload() => {
+        'items': [
+          {'key': 'k-1', 'product_id': 59047, 'quantity': 3},
+        ],
+        'coupons': List.of(coupons),
+        'item_count': 3,
+      };
+
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpAdapter((options) {
+          recorded.add((
+            method: options.method,
+            path: options.path,
+            headers: Map<String, dynamic>.from(options.headers),
+          ));
+          if (options.path.endsWith('/admin-ajax.php')) {
+            return _jsonReply({
+              'success': true,
+              'data': {'nonce': 'wp-fresh', 'cart_nonce': 'wc-fresh'},
+            });
+          }
+          if (options.path.endsWith('/cart/coupon') &&
+              options.method == 'DELETE') {
+            final body = Map<String, dynamic>.from(options.data as Map);
+            if (body['code'] == 'amici-biava') {
+              // Simulate live StoreFuse Bridge 1.1.0 validation_error bug.
+              return _jsonReply({
+                'schema': 'storefuse.error.v1',
+                'api_version': '1.1.0',
+                'error': {
+                  'code': 'validation_error',
+                  'message': 'This coupon is not applied to your cart.',
+                  'status': 400,
+                },
+              }, 400);
+            }
+            // Simulate silent 200 no-op from Bridge for SAVE10.
+            return _jsonReply({'data': cartPayload()});
+          }
+          if (options.path.endsWith('/wp-json/wc/store/v1/cart/remove-coupon')) {
+            storeAttempts++;
+            expect(options.headers.containsKey('X-WP-Nonce'), isFalse);
+            expect(
+              options.headers.containsKey('X-StoreFuse-Cart-Token'),
+              isFalse,
+            );
+            if (storeAttempts == 1) {
+              return _jsonReply({
+                'code': 'woocommerce_rest_invalid_nonce',
+                'message': 'Nonce is invalid.',
+                'data': {'status': 403},
+              }, 403);
+            }
+            expect(options.headers['Nonce'], 'wc-fresh');
+            final body = Map<String, dynamic>.from(options.data as Map);
+            final code = body['code'] as String;
+            coupons.removeWhere((c) => c['code'] == code);
+            return _jsonReply({'coupons': List.of(coupons)});
+          }
+          if (options.path == '/cart') {
+            return _jsonReply({'data': cartPayload()});
+          }
+          return _jsonReply({'data': cartPayload()});
+        });
+
+      final client = StoreFuseApiClient(
+        env: AppEnv.fromDartDefines(),
+        nonces: NonceStore()
+          ..wpNonce = 'wp-1'
+          ..wcNonce = 'wc-stale'
+          ..cartToken = 'ct-1',
+        cache: MemoryCache(),
+        dio: dio,
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWith((ref) async => client),
+          isLoggedInProvider.overrideWithValue(true),
+          bootstrapProvider.overrideWith(
+            () => _StaticBootstrapNotifier(cartPayload()),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(bootstrapProvider.future);
+
+      await container.read(cartProvider.notifier).removeCoupon('amici-biava');
+      expect(storeAttempts, 2);
+      expect(
+        asJsonList(container.read(cartProvider).data?['coupons'])
+            .map((c) => c['code'])
+            .toList(),
+        ['SAVE10'],
+      );
+
+      await container.read(cartProvider.notifier).removeCoupon('SAVE10');
+      expect(storeAttempts, 3);
+      expect(
+        asJsonList(container.read(cartProvider).data?['coupons']),
+        isEmpty,
+      );
+      expect(
+        recorded.any(
+          (r) => r.path.endsWith('/wp-json/wc/store/v1/cart/remove-coupon'),
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
+    'CartScreen removes applied coupon via chip close, clears input on apply, and removes product via x button',
+    (tester) async {
+      final items = <Map<String, dynamic>>[
+        {
+          'key': 'k-1',
+          'product_id': 59035,
+          'variation_id': 0,
+          'name': 'Riprogrammazione cellulare',
+          'quantity': 3,
+          'price': {'raw': 50, 'formatted': '50,00€'},
+        },
+        {
+          'key': 'k-2',
+          'product_id': 59047,
+          'variation_id': 0,
+          'name': 'Crema notte Royal Cells Vitality',
+          'quantity': 2,
+          'price': {'raw': 60, 'formatted': '60,00€'},
+        },
+      ];
+      final coupons = <Map<String, dynamic>>[
+        {
+          'code': 'amici-biava',
+          'discount': {'raw': 39.65, 'formatted': '39,65€'},
+        },
+      ];
+      final removedKeys = <String>[];
+
+      Map<String, dynamic> buildCartData() {
+        final subtotal = items.fold<double>(
+          0,
+          (sum, item) =>
+              sum +
+              ((item['price']['raw'] as num).toDouble() *
+                  (item['quantity'] as int)),
+        );
+        final discount = coupons.fold<double>(
+          0,
+          (sum, c) => sum + ((c['discount']['raw'] as num).toDouble()),
+        );
+        final total = (subtotal - discount).clamp(0, double.infinity);
+        return {
+          'items': List.of(items),
+          'coupons': List.of(coupons),
+          'totals': {
+            'subtotal': {
+              'raw': subtotal,
+              'formatted': '${subtotal.toStringAsFixed(2)}€',
+            },
+            'discount': {
+              'raw': discount,
+              'formatted': '${discount.toStringAsFixed(2)}€',
+            },
+            'total': {
+              'raw': total,
+              'formatted': '${total.toStringAsFixed(2)}€',
+            },
+          },
+          'item_count': items.fold<int>(
+            0,
+            (sum, item) => sum + (item['quantity'] as int),
+          ),
+        };
+      }
+
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpAdapter((options) {
+          if (options.path.endsWith('/cart/coupon') &&
+              options.method == 'DELETE') {
+            return _jsonReply({
+              'schema': 'storefuse.error.v1',
+              'api_version': '1.1.0',
+              'error': {
+                'code': 'validation_error',
+                'message': 'This coupon is not applied to your cart.',
+                'status': 400,
+              },
+            }, 400);
+          }
+          if (options.path.endsWith('/wp-json/wc/store/v1/cart/remove-coupon')) {
+            final body = Map<String, dynamic>.from(options.data as Map);
+            coupons.removeWhere((c) => c['code'] == body['code']);
+            return _jsonReply({'coupons': List.of(coupons)});
+          }
+          if (options.path.endsWith('/cart/coupon') &&
+              options.method == 'POST') {
+            final body = Map<String, dynamic>.from(options.data as Map);
+            coupons.add({
+              'code': body['code'],
+              'discount': {'raw': 15, 'formatted': '15,00€'},
+            });
+            return _jsonReply({'data': buildCartData()});
+          }
+          if (options.path.endsWith('/cart/remove') &&
+              options.method == 'DELETE') {
+            final body = Map<String, dynamic>.from(options.data as Map);
+            final key = body['key'] as String;
+            removedKeys.add(key);
+            items.removeWhere((item) => item['key'] == key);
+            return _jsonReply({'data': buildCartData()});
+          }
+          return _jsonReply({'data': buildCartData()});
+        });
+
+      final client = StoreFuseApiClient(
+        env: AppEnv.fromDartDefines(),
+        nonces: NonceStore()..wcNonce = 'wc-1',
+        cache: MemoryCache(),
+        dio: dio,
+      );
+
+      final router = GoRouter(
+        initialLocation: '/cart',
+        routes: [
+          GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWith((ref) async => client),
+            isLoggedInProvider.overrideWithValue(true),
+            navigationProvider.overrideWith((ref) async => <String, dynamic>{}),
+            bootstrapProvider.overrideWith(
+              () => _StaticBootstrapNotifier(buildCartData()),
+            ),
+          ],
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('5 pieces'), findsOneWidget);
+      final chipFinder = find.byKey(const ValueKey('coupon_chip_amici-biava'));
+      await tester.scrollUntilVisible(
+        chipFinder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(chipFinder, findsOneWidget);
+      expect(find.text('Discount'), findsOneWidget);
+
+      // Tap the x delete icon on the applied coupon chip.
+      final chipDeleteFinder = find.descendant(
+        of: chipFinder,
+        matching: find.byIcon(Icons.clear),
+      );
+      await tester.tap(chipDeleteFinder);
+      await tester.pumpAndSettle();
+
+      expect(chipFinder, findsNothing);
+      expect(find.text('Discount'), findsNothing);
+
+      // Apply a replacement coupon and verify the text field clears on success.
+      final couponField = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.labelText == 'Coupon code',
+      );
+      await tester.enterText(couponField, 'SAVE15');
+      await tester.tap(find.byIcon(Icons.check));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('coupon_chip_SAVE15')),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<TextField>(couponField).controller?.text,
+        isEmpty,
+      );
+
+      // Scroll back up and tap the x remove button on the 3-qty product.
+      final removeFirstFinder = find.byKey(const ValueKey('cart_remove_k-1'));
+      await tester.scrollUntilVisible(
+        removeFirstFinder,
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(removeFirstFinder);
+      await tester.pumpAndSettle();
+
+      expect(removedKeys, ['k-1']);
+      expect(find.text('Riprogrammazione cellulare'), findsNothing);
+      expect(find.text('Crema notte Royal Cells Vitality'), findsOneWidget);
+      expect(find.text('2 pieces'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

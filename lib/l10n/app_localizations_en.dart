@@ -1331,4 +1331,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get contactDistributorsOtherNoteJan2027 =>
       'Other product lines & international: Novacell Biotech Company Srl — Piazza San Sepolcro 2, 20123 Milan, Tel. +39 02 4775 0809, info@novacell.com';
+
+  @override
+  String get removeFromCart => 'Remove from cart';
 }
